@@ -1,0 +1,84 @@
+@{
+    ViewData["Title"] = "Home";
+    var election = ViewBag.Election as STI_VoterSystem.Models.ElectionSetting;
+    var status = ViewBag.ElectionStatus as string ?? "CLOSED";
+    var featured = (ViewBag.FeaturedCandidates as List<STI_VoterSystem.Models.Candidate>) ?? new();
+}
+
+<section class="hero">
+    <h1>STUDENT COUNCIL<span>ELECTION 2026</span></h1>
+    <div class="hero-actions">
+        @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Student"))
+        {
+            <a class="btn btn-primary btn-lg" asp-controller="Voting" asp-action="Index">LOGIN TO VOTE</a>
+        }
+        else
+        {
+            <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Login">LOGIN TO VOTE</a>
+        }
+        <a class="btn btn-secondary btn-lg" asp-controller="Candidates" asp-action="Index">VIEW CANDIDATES</a>
+    </div>
+</section>
+
+<section class="section">
+    <h2 class="section-title">ELECTION INFORMATION<small>STI Student Council Election 2026</small></h2>
+    <div class="stat-grid">
+        <div class="stat-card">
+            <div class="stat-label">Election Status</div>
+            <div class="stat-value">
+                <span class="stat-open status-@status.ToLowerInvariant()">@status</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Voting Period</div>
+            <div class="stat-value" style="font-size:20px; line-height:1.4;">
+                @(election?.StartDate.ToString("MMMM d, yyyy") ?? "TBA")<br />
+                <span style="font-size:14px; color:var(--medium-gray);">to</span><br />
+                @(election?.EndDate.ToString("MMMM d, yyyy") ?? "TBA")
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Eligible Voters</div>
+            <div class="stat-value">@ViewBag.TotalStudents</div>
+            <div style="font-size:12px; color:var(--medium-gray);">Registered students</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Positions</div>
+            <div class="stat-value">@ViewBag.TotalPositions</div>
+            <div style="font-size:12px; color:var(--medium-gray);">Contested council seats</div>
+        </div>
+    </div>
+</section>
+
+<section class="section" style="background:var(--light-gray); border-top:1px solid var(--line); border-bottom:1px solid var(--line);">
+    <h2 class="section-title">HOW TO VOTE<small>Four simple steps</small></h2>
+    <div class="steps-grid">
+        <div class="step-card"><div class="step-no">01</div><h3>LOGIN</h3><p class="text-sm text-muted">Sign in with your registered Student ID.</p></div>
+        <div class="step-card"><div class="step-no">02</div><h3>REVIEW CANDIDATES</h3><p class="text-sm text-muted">Study each candidate's platform and qualifications.</p></div>
+        <div class="step-card"><div class="step-no">03</div><h3>CAST YOUR VOTE</h3><p class="text-sm text-muted">Select one candidate for every position.</p></div>
+        <div class="step-card"><div class="step-no">04</div><h3>CONFIRM YOUR VOTE</h3><p class="text-sm text-muted">Review your ballot and submit it securely.</p></div>
+    </div>
+</section>
+
+<section class="section">
+    <h2 class="section-title">FEATURED CANDIDATES<small>Meet the leaders</small></h2>
+    @if (featured.Count == 0)
+    {
+        <div class="empty-state">No candidates available.</div>
+    }
+    else
+    {
+        <div class="candidate-grid">
+            @foreach (var candidate in featured)
+            {
+                <div class="candidate-card">
+                    <img src="@(candidate.PhotoPath ?? "/images/placeholder-candidate.svg")" alt="@candidate.FullName" />
+                    <div class="candidate-name">@candidate.FullName</div>
+                    <div class="candidate-meta">@candidate.Position.PositionName</div>
+                    <div class="candidate-meta text-sm">@candidate.Course</div>
+                    <div><a class="btn btn-secondary btn-sm" asp-controller="Candidates" asp-action="Details" asp-route-id="@candidate.CandidateId">VIEW PROFILE</a></div>
+                </div>
+            }
+        </div>
+    }
+</section>

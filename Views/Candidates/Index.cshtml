@@ -1,0 +1,64 @@
+@model PublicCandidatesViewModel
+@{
+    ViewData["Title"] = "Candidates";
+}
+
+<section class="section">
+    <div class="page-title">
+        <h1>CANDIDATES</h1>
+        <small>@Model.ElectionName</small>
+    </div>
+
+    @if (Model.IsElectionOpen)
+    {
+        <div class="alert alert-success" style="margin:0 0 24px;">Voting is currently OPEN. Log in to cast your vote.</div>
+    }
+    else
+    {
+        <div class="alert alert-error" style="margin:0 0 24px;">
+            Voting is currently closed. Please check the election schedule.
+            @if (Model.StartDate.HasValue && Model.EndDate.HasValue)
+            {
+                <text>(@Model.StartDate.Value.ToString("MMMM d, yyyy") - @Model.EndDate.Value.ToString("MMMM d, yyyy"))</text>
+            }
+        </div>
+    }
+
+    @if (Model.Groups.Count == 0)
+    {
+        <div class="empty-state">No candidates available.</div>
+    }
+
+    @foreach (var group in Model.Groups)
+    {
+        <div class="position-group">
+            <div class="position-group-head">
+                <h2>@group.PositionName.ToUpperInvariant()</h2>
+                <span class="position-desc">@group.Description</span>
+            </div>
+
+            @if (group.Candidates.Count == 0)
+            {
+                <div class="empty-state">No candidates available.</div>
+            }
+            else
+            {
+                <div class="candidate-grid">
+                    @foreach (var candidate in group.Candidates)
+                    {
+                        <div class="candidate-card">
+                            <img src="@(candidate.PhotoPath ?? "/images/placeholder-candidate.svg")" alt="@candidate.FullName" />
+                            <div class="candidate-name">@candidate.FullName</div>
+                            <div class="candidate-meta">@candidate.Course</div>
+                            <div class="candidate-meta">Party: @candidate.PartyName</div>
+                            <div class="candidate-meta text-sm">@candidate.YearLevel</div>
+                            <div>
+                                <a class="btn btn-secondary btn-sm" asp-action="Details" asp-route-id="@candidate.CandidateId">VIEW PROFILE</a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</section>

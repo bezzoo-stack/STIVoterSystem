@@ -1,0 +1,29 @@
+@model VoteSuccessViewModel
+@{
+    ViewData["Title"] = "Vote Submitted";
+    Layout = "_StudentLayout";
+}
+
+<div class="success-wrap">
+    <div class="success-mark" aria-hidden="true">&#10003;</div>
+    <h1>VOTE SUCCESSFULLY SUBMITTED</h1>
+    <p class="text-muted">
+        Thank you for participating in the
+        <strong>@Model.ElectionName</strong>.
+    </p>
+    <p class="text-muted">Your vote has been recorded successfully.</p>
+
+    <div class="card mt-3 mb-3" style="text-align:left;">
+        <div class="detail-row"><span class="detail-label">Voting Date</span><span>@Model.VotedAt.ToString("MMMM d, yyyy")</span></div>
+        <div class="detail-row"><span class="detail-label">Time</span><span>@Model.VotedAt.ToString("h:mm tt")</span></div>
+        <div class="detail-row"><span class="detail-label">Reference No.</span><span class="ref-number">@Model.ReferenceNumber</span></div>
+    </div>
+
+    <div class="flex" style="justify-content:center;">
+        <a class="btn btn-primary" asp-controller="Student" asp-action="Dashboard">RETURN TO DASHBOARD</a>
+        <form asp-controller="Account" asp-action="Logout" method="post" style="display:inline;">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-secondary">LOGOUT</button>
+        </form>
+    </div>
+</div>

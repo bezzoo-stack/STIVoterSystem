@@ -1,0 +1,105 @@
+@model ResultsViewModel
+@{
+    ViewData["Title"] = "Election Results";
+    Layout = "_AdminLayout";
+}
+
+<h1 class="page-title">ELECTION RESULTS<small>@Model.ElectionName</small></h1>
+
+<div class="toolbar flex-between">
+    <span class="text-muted text-sm">Download a copy of the results for the election committee.</span>
+    <a class="btn btn-secondary btn-sm" asp-action="ExportResultsCsv">EXPORT CSV</a>
+</div>
+
+<div class="dash-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+    <div class="dash-stat"><div class="value">@Model.ElectionStatus</div><div class="label">Election</div></div>
+    <div class="dash-stat"><div class="value">@Model.TotalVotes</div><div class="label">Total Votes Cast</div></div>
+    <div class="dash-stat"><div class="value">@Model.TotalStudents</div><div class="label">Total Students</div></div>
+    <div class="dash-stat"><div class="value">@Model.OverallPercent.ToString("0.00")%</div><div class="label">Ballot Completion</div></div>
+</div>
+
+@if (Model.Positions.Count == 0)
+{
+    <div class="empty-state">No positions available.</div>
+}
+
+@foreach (var position in Model.Positions)
+{
+    <div class="result-block">
+        <div class="ballot-section-head">
+            <h2>@position.PositionName.ToUpperInvariant()</h2>
+            <span class="position-desc">@position.TotalVotes votes total</span>
+        </div>
+
+        @if (position.Candidates.Count == 0 || position.TotalVotes == 0)
+        {
+            <div class="empty-state">No votes recorded for this position yet.</div>
+        }
+        else
+        {
+            var winnerRank = position.Candidates.Count > 0 && position.Candidates[0].Votes > 0 ? position.Candidates[0].Rank : 0;
+
+            @foreach (var c in position.Candidates)
+            {
+                var isWinner = winnerRank > 0 && c.Rank == winnerRank;
+                var barWidth = c.Votes > 0 ? (c.Votes * 100.0 / position.TotalVotes) : 0;
+
+                <div class="result-bar-row @(isWinner ? "result-winner" : "")">
+                    @if (isWinner)
+                    {
+                        <span class="winner-tag">WINNER (RANK 1)</span>
+                    }
+                    <div class="result-bar-label">
+                        <span>
+                            <strong>@c.FullName</strong>
+                            <span class="text-muted"> &middot; @c.PartyName &middot; Rank @c.Rank</span>
+                        </span>
+                        <span>@c.Votes votes &middot; @c.Percent.ToString("0.00")%</span>
+                    </div>
+                    <div class="result-bar-track">
+                        <div class="result-bar-fill" style="width: @barWidth.ToString("0.0")%;"></div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+}
+
+<div class="card mt-2">
+    <div class="card-title">Summary Table</div>
+    <div class="table-wrap" style="border:0;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Position</th>
+                    <th>Candidate</th>
+                    <th>Votes</th>
+                    <th>Percentage</th>
+                    <th>Rank</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var position in Model.Positions)
+                {
+                    @if (position.Candidates.Count == 0)
+                    {
+                        <tr>
+                            <td><strong>@position.PositionName</strong></td>
+                            <td colspan="4" class="text-muted">No candidates or votes.</td>
+                        </tr>
+                    }
+                    @foreach (var c in position.Candidates)
+                    {
+                        <tr>
+                            <td><strong>@position.PositionName</strong></td>
+                            <td>@c.FullName</td>
+                            <td>@c.Votes</td>
+                            <td>@c.Percent.ToString("0.00")%</td>
+                            <td>@c.Rank</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

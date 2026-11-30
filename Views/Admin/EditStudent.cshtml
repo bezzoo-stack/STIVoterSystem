@@ -1,0 +1,61 @@
+@model AdminStudentFormViewModel
+@{
+    ViewData["Title"] = "Edit Student";
+    Layout = "_AdminLayout";
+}
+
+<h1 class="page-title">EDIT STUDENT<small>@Model.StudentId - @Model.FullName</small></h1>
+
+<div class="card" style="max-width:720px;">
+    <form asp-action="EditStudent" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="UserId" />
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="form-group">
+            <label asp-for="FullName"></label>
+            <input asp-for="FullName" class="form-control" />
+            <span asp-validation-for="FullName" class="field-validation-error"></span>
+        </div>
+
+        <div class="split-form">
+            <div class="form-group">
+                <label asp-for="StudentId"></label>
+                <input asp-for="StudentId" class="form-control" />
+                <span asp-validation-for="StudentId" class="field-validation-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" class="form-control" />
+                <span asp-validation-for="Email" class="field-validation-error"></span>
+            </div>
+        </div>
+
+        <div class="split-form">
+            <div class="form-group">
+                <label asp-for="Course"></label>
+                <input asp-for="Course" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="YearLevel"></label>
+                <input asp-for="YearLevel" class="form-control" />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Password"></label>
+            <input asp-for="Password" class="form-control" autocomplete="new-password" placeholder="Leave blank to keep the current password" />
+            <span class="text-sm text-muted">Enter a new password (min 8 characters) only if you want to reset it.</span>
+        </div>
+
+        <div class="form-check">
+            <input asp-for="IsActive" />
+            <label asp-for="IsActive">Active account</label>
+        </div>
+
+        <div class="flex">
+            <button type="submit" class="btn btn-primary">SAVE CHANGES</button>
+            <a class="btn btn-secondary" asp-action="Students">CANCEL</a>
+        </div>
+    </form>
+</div>

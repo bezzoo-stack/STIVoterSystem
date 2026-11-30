@@ -1,0 +1,42 @@
+@model StudentStatusViewModel
+@{
+    ViewData["Title"] = "Voting Status";
+    Layout = "_StudentLayout";
+}
+
+<h1 class="page-title">YOUR VOTING STATUS<small>Preserving the secrecy of your ballot</small></h1>
+
+<div class="card status-card">
+    <div class="card-title">Voting Status</div>
+
+    @if (Model.HasVoted)
+    {
+        <span class="status-tag voted">VOTE SUBMITTED</span>
+    }
+    else
+    {
+        <span class="status-tag not-voted">NOT YET VOTED</span>
+    }
+
+    <div style="max-width:420px; margin: 12px auto 0; text-align:left;">
+        <div class="detail-row"><span class="detail-label">Student</span><span>@Model.FullName</span></div>
+        <div class="detail-row"><span class="detail-label">Student ID</span><span>@Model.StudentId</span></div>
+        <div class="detail-row"><span class="detail-label">Status</span><span>@(Model.HasVoted ? "VOTE SUBMITTED" : "NOT YET VOTED")</span></div>
+        <div class="detail-row">
+            <span class="detail-label">Date Submitted</span>
+            <span>@(Model.VotedAt?.ToString("MMMM d, yyyy h:mm tt") ?? "-")</span>
+        </div>
+    </div>
+
+    <p class="text-sm text-muted mt-2">
+        For ballot secrecy, the candidates you selected are not displayed after submission.
+    </p>
+
+    <div class="flex" style="justify-content:center;">
+        @if (!Model.HasVoted)
+        {
+            <a class="btn btn-primary" asp-controller="Voting" asp-action="Index">START VOTING</a>
+        }
+        <a class="btn btn-secondary" asp-controller="Student" asp-action="Dashboard">BACK TO DASHBOARD</a>
+    </div>
+</div>

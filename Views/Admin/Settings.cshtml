@@ -1,0 +1,47 @@
+@{
+    ViewData["Title"] = "Settings";
+    Layout = "_AdminLayout";
+    var election = ViewBag.Election as STI_VoterSystem.Models.ElectionSetting;
+    var status = ViewBag.ElectionStatus as string ?? "CLOSED";
+}
+
+<h1 class="page-title">SETTINGS<small>System information</small></h1>
+
+<div class="card">
+    <div class="card-title">Current Election</div>
+    <div class="detail-row"><span class="detail-label">Election</span><span>@(election?.ElectionName ?? "Not configured")</span></div>
+    <div class="detail-row"><span class="detail-label">Description</span><span>@(election?.Description ?? "-")</span></div>
+    <div class="detail-row"><span class="detail-label">Period</span><span>@(election?.StartDate.ToString("MMMM d, yyyy") ?? "-") to @(election?.EndDate.ToString("MMMM d, yyyy") ?? "-")</span></div>
+    <div class="detail-row"><span class="detail-label">Status</span><span>
+        <span class="badge @(status == "OPEN" ? "badge-active" : "badge-inactive")">@status</span>
+    </span></div>
+</div>
+
+<div class="card mt-2">
+    <div class="card-title">Site URL</div>
+    <form asp-action="UpdateSiteUrl" method="post">
+        @Html.AntiForgeryToken()
+        <div class="form-group">
+            <label for="siteUrl">Public site URL</label>
+            <input id="siteUrl" name="siteUrl" class="form-control" type="url"
+                   value="@ViewBag.SiteUrl" placeholder="http://192.168.1.100:5000" required />
+            <span class="field-hint">This is the address students use to open the voting site. For LAN access, use your computer's Wi-Fi IP address with port 5000 (e.g. http://192.168.254.169:5000).</span>
+        </div>
+        <button type="submit" class="btn btn-primary">SAVE URL</button>
+    </form>
+</div>
+
+<div class="card mt-2">
+    <div class="card-title">System Notes</div>
+    <ul style="margin:0; padding-left:20px;" class="text-sm">
+        <li>Passwords are stored using securely salted password hashes. Plain-text passwords are never stored.</li>
+        <li>Duplicate voting is prevented with a unique <code>UserId + PositionId</code> constraint and an application-level has-voted check.</li>
+        <li>Vote submission runs inside a database transaction - no vote is partially saved.</li>
+        <li>The same login page is used by both Administrators and Students.</li>
+    </ul>
+</div>
+
+<div class="flex mt-2">
+    <a class="btn btn-secondary" asp-action="Election">MANAGE ELECTION</a>
+    <a class="btn btn-primary" asp-action="Dashboard">BACK TO DASHBOARD</a>
+</div>

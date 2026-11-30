@@ -1,0 +1,48 @@
+@model AdminStudentRowViewModel
+@{
+    ViewData["Title"] = "Student Details";
+    Layout = "_AdminLayout";
+    var votedAt = ViewBag.VotedAt as DateTime?;
+}
+
+<h1 class="page-title">STUDENT DETAILS<small>@Model.FullName</small></h1>
+
+<div class="card">
+    <div class="detail-row"><span class="detail-label">Student ID</span><span>@Model.StudentId</span></div>
+    <div class="detail-row"><span class="detail-label">Name</span><span>@Model.FullName</span></div>
+    <div class="detail-row"><span class="detail-label">Email</span><span>@Model.Email</span></div>
+    <div class="detail-row"><span class="detail-label">Course</span><span>@Model.Course</span></div>
+    <div class="detail-row"><span class="detail-label">Year Level</span><span>@Model.YearLevel</span></div>
+    <div class="detail-row"><span class="detail-label">Account Status</span><span>
+        <span class="badge @(Model.IsActive ? "badge-active" : "badge-inactive")">@(Model.IsActive ? "Active" : "Inactive")</span>
+    </span></div>
+    <div class="detail-row"><span class="detail-label">Voting Status</span><span>
+        <span class="badge @(Model.HasVoted ? "badge-dark" : "badge-light")">@(Model.HasVoted ? "Voted" : "Not Voted")</span>
+    </span></div>
+    <div class="detail-row"><span class="detail-label">Vote Date</span><span>@(votedAt?.ToString("MMMM d, yyyy h:mm tt") ?? "-")</span></div>
+    <div class="detail-row"><span class="detail-label">One-time Password</span><span>
+        <span class="badge @(Model.HasActiveOtp ? "badge-dark" : "badge-light")">@(Model.HasActiveOtp ? "Active" : "Not Issued")</span>
+        @if (Model.HasActiveOtp && Model.OtpExpiresAt.HasValue)
+        {
+            <span class="text-sm text-muted"> until @Model.OtpExpiresAt.Value.ToString("MMMM d, yyyy h:mm tt")</span>
+        }
+    </span></div>
+    <div class="detail-row"><span class="detail-label">Registered</span><span>@Model.CreatedAt.ToString("MMMM d, yyyy")</span></div>
+</div>
+
+<div class="flex mt-2">
+    <a class="btn btn-secondary" asp-action="EditStudent" asp-route-id="@Model.UserId">EDIT</a>
+    <a class="btn btn-secondary" asp-action="ResetStudentPassword" asp-route-id="@Model.UserId">RESET PASSWORD</a>
+    <form asp-action="IssueStudentOtp" asp-route-id="@Model.UserId" method="post" id="issue-otp-details" style="display:inline;">
+        @Html.AntiForgeryToken()
+        <button type="button"
+                class="btn btn-secondary"
+                data-confirm-form="#issue-otp-details"
+                data-message="Issue a new one-time password for @Model.FullName? Any existing code will stop working.">
+            ISSUE OTP
+        </button>
+    </form>
+    <a class="btn btn-secondary" asp-action="Students">BACK TO STUDENTS</a>
+</div>
+
+@await Html.PartialAsync("_ConfirmModal")

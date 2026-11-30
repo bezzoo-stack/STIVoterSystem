@@ -1,0 +1,62 @@
+@model ResultsViewModel
+@{
+    ViewData["Title"] = "Election Results";
+}
+
+<section class="hero hero-compact">
+    <h1>ELECTION RESULTS<small>@Model.ElectionName</small></h1>
+</section>
+
+<div class="dash-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+    <div class="dash-stat"><div class="value">@Model.ElectionStatus</div><div class="label">Election</div></div>
+    <div class="dash-stat"><div class="value">@Model.TotalVotes</div><div class="label">Total Votes Cast</div></div>
+    <div class="dash-stat"><div class="value">@Model.TotalStudents</div><div class="label">Total Students</div></div>
+    <div class="dash-stat"><div class="value">@Model.OverallPercent.ToString("0.00")%</div><div class="label">Ballot Completion</div></div>
+</div>
+
+@if (Model.Positions.Count == 0)
+{
+    <div class="empty-state">No results available yet.</div>
+}
+
+@foreach (var position in Model.Positions)
+{
+    <div class="card mt-2">
+        <div class="card-title">@position.PositionName.ToUpperInvariant()<small>@position.TotalVotes vote(s)</small></div>
+
+        @if (position.Candidates.Count == 0 || position.TotalVotes == 0)
+        {
+            <div class="empty-state">No votes recorded for this position yet.</div>
+        }
+        else
+        {
+            var winnerRank = position.Candidates[0].Rank;
+
+            <div class="table-wrap" style="border:0;">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Candidate</th>
+                            <th>Party</th>
+                            <th>Votes</th>
+                            <th>Percentage</th>
+                            <th>Rank</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in position.Candidates)
+                        {
+                            <tr class="@(c.Rank == winnerRank ? "result-winner" : "")">
+                                <td><strong>@c.FullName</strong>@(c.Rank == winnerRank ? " - WINNER" : "")</td>
+                                <td>@c.PartyName</td>
+                                <td>@c.Votes</td>
+                                <td>@c.Percent.ToString("0.00")%</td>
+                                <td>@c.Rank</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}

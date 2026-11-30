@@ -1,0 +1,114 @@
+@model CandidateFormViewModel
+@{
+    ViewData["Title"] = "Add Candidate";
+    Layout = "_AdminLayout";
+}
+
+<h1 class="page-title">ADD CANDIDATE<small>Register a new candidate</small></h1>
+
+<div class="card" style="max-width:720px;">
+    <form asp-action="AddCandidate" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="form-group">
+            <label asp-for="RegisteredStudentId"></label>
+            <input type="text" id="registeredStudentSearch" class="form-control" placeholder="Search the official student list..." autocomplete="off" />
+            <select asp-for="RegisteredStudentId" id="registeredStudentSelect" class="form-control mt-1">
+                <option value="">-- Select from the official student list --</option>
+                @foreach (var student in Model.RegisteredStudents)
+                {
+                    <option value="@student.Id" data-name="@student.FullName" data-program="@student.Program" data-year="@student.YearLevel">@student.DisplayText</option>
+                }
+            </select>
+            <span asp-validation-for="RegisteredStudentId" class="field-validation-error"></span>
+            <p class="field-hint">Only students on the official master list can be filed as candidates.</p>
+        </div>
+
+        <div class="split-form">
+            <div class="form-group">
+                <label asp-for="FullName"></label>
+                <input asp-for="FullName" class="form-control" readonly="readonly" />
+                <span asp-validation-for="FullName" class="field-validation-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="StudentId"></label>
+                <input asp-for="StudentId" class="form-control" />
+                <span asp-validation-for="StudentId" class="field-validation-error"></span>
+            </div>
+        </div>
+
+        <div class="split-form">
+            <div class="form-group">
+                <label asp-for="PositionId"></label>
+                <select asp-for="PositionId" class="form-control" asp-items="Model.Positions.Select(p => new SelectListItem(p.PositionName, p.PositionId.ToString()))">
+                    <option value="">-- Select Position --</option>
+                </select>
+                <span asp-validation-for="PositionId" class="field-validation-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="PartyName"></label>
+                <input asp-for="PartyName" class="form-control" />
+            </div>
+        </div>
+
+        <div class="split-form">
+            <div class="form-group">
+                <label asp-for="Course"></label>
+                <input asp-for="Course" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="YearLevel"></label>
+                <input asp-for="YearLevel" class="form-control" placeholder="e.g. 3rd Year" />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Platform"></label>
+            <textarea asp-for="Platform" class="form-control" rows="4"></textarea>
+        </div>
+
+        <div class="flex-between">
+            <div class="form-group" style="margin:0;">
+                <label asp-for="Photo"></label>
+                <input asp-for="Photo" type="file" class="form-control" accept="image/*" />
+            </div>
+            <div class="form-check">
+                <input asp-for="IsActive" />
+                <label asp-for="IsActive">Active</label>
+            </div>
+        </div>
+
+        <div class="flex mt-2">
+            <button type="submit" class="btn btn-primary">SAVE CANDIDATE</button>
+            <a class="btn btn-secondary" asp-action="Candidates">CANCEL</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var search = document.getElementById('registeredStudentSearch');
+            var select = document.getElementById('registeredStudentSelect');
+            if (!search || !select) return;
+
+            search.addEventListener('input', function () {
+                var term = this.value.toLowerCase();
+                Array.prototype.forEach.call(select.options, function (option, index) {
+                    if (index === 0) return;
+                    option.hidden = term && option.text.toLowerCase().indexOf(term) === -1;
+                });
+            });
+
+            select.addEventListener('change', function () {
+                var option = this.options[this.selectedIndex];
+                if (!option || !option.value) return;
+
+                document.getElementById('FullName').value = option.getAttribute('data-name') || '';
+                document.getElementById('Course').value = option.getAttribute('data-program') || '';
+                document.getElementById('YearLevel').value = option.getAttribute('data-year') || '';
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,38 @@
+@model ReviewViewModel
+@{
+    ViewData["Title"] = "Review Your Ballot";
+    Layout = "_StudentLayout";
+}
+
+<h1 class="page-title">REVIEW YOUR BALLOT<small>@Model.ElectionName</small></h1>
+
+<div class="important-note">
+    <strong>Important:</strong> Once your vote is submitted, it cannot be changed.
+    Please review your selections carefully.
+</div>
+
+<div class="review-list">
+    @foreach (var item in Model.Items)
+    {
+        <div class="review-row">
+            <span class="pos">@item.PositionName</span>
+            <span class="cand">@item.CandidateName</span>
+        </div>
+    }
+</div>
+
+<div class="ballot-actions">
+    <a class="btn btn-secondary btn-lg" asp-controller="Voting" asp-action="Index">BACK TO BALLOT</a>
+
+    <form asp-controller="Voting" asp-action="Confirm" method="post" id="submit-vote-form" style="display:inline;">
+        @Html.AntiForgeryToken()
+        <button type="button"
+                class="btn btn-primary btn-lg"
+                data-confirm-form="#submit-vote-form"
+                data-message="Are you sure? Your vote cannot be changed after submission.">
+            CONFIRM AND SUBMIT VOTE
+        </button>
+    </form>
+</div>
+
+@await Html.PartialAsync("_ConfirmModal")

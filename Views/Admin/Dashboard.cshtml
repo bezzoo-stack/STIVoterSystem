@@ -1,0 +1,79 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    Layout = "_AdminLayout";
+}
+
+<h1 class="page-title">ADMIN DASHBOARD<small>@Model.ElectionName</small></h1>
+
+<div class="dash-grid">
+    <div class="dash-stat">
+        <div class="value">@Model.TotalStudents</div>
+        <div class="label">Total Students</div>
+    </div>
+    <div class="dash-stat">
+        <div class="value">@Model.TotalVoted</div>
+        <div class="label">Voted</div>
+    </div>
+    <div class="dash-stat">
+        <div class="value">@Model.TotalNotVoted</div>
+        <div class="label">Not Voted</div>
+    </div>
+    <div class="dash-stat">
+        <div class="value">@Model.TurnoutPercent.ToString("0.00")%</div>
+        <div class="label">Turnout</div>
+    </div>
+    <div class="dash-stat">
+        <div class="value">@Model.TotalCandidates</div>
+        <div class="label">Candidates</div>
+    </div>
+    <div class="dash-stat">
+        <div class="value">@Model.TotalPositions</div>
+        <div class="label">Positions</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-title">Election Status</div>
+    <div class="detail-row"><span class="detail-label">Election</span><span>@Model.ElectionName</span></div>
+    <div class="detail-row"><span class="detail-label">Status</span><span>
+        <span class="badge @(Model.ElectionStatus == "OPEN" ? "badge-active" : "badge-inactive")">@Model.ElectionStatus</span>
+    </span></div>
+    <div class="detail-row"><span class="detail-label">Start Date</span><span>@(Model.StartDate?.ToString("MMMM d, yyyy") ?? "-")</span></div>
+    <div class="detail-row"><span class="detail-label">End Date</span><span>@(Model.EndDate?.ToString("MMMM d, yyyy") ?? "-")</span></div>
+</div>
+
+<div class="card mt-2">
+    <div class="flex-between">
+        <div class="card-title" style="margin:0;">Student List</div>
+        <a class="btn btn-primary btn-sm" asp-action="ImportStudents">IMPORT / RE-RUN IMPORT</a>
+    </div>
+    <p class="text-sm text-muted">Official master list: <strong>@Model.TotalRegisteredStudents</strong> registered student(s).</p>
+
+    @if (Model.RegisteredPrograms.Count == 0)
+    {
+        <div class="empty-state">No official student list has been imported yet.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Program</th>
+                        <th>Registered Students</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var program in Model.RegisteredPrograms)
+                    {
+                        <tr>
+                            <td>@(string.IsNullOrWhiteSpace(program.Program) ? "(No program)" : program.Program)</td>
+                            <td>@program.Count</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

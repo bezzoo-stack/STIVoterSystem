@@ -1,0 +1,84 @@
+@model AdminImportStudentsViewModel
+@{
+    ViewData["Title"] = "Official Student List";
+    Layout = "_AdminLayout";
+}
+
+<h1 class="page-title">OFFICIAL STUDENT LIST<small>Import Students_Master.xls</small></h1>
+
+<div class="card" style="max-width:760px;">
+    <p class="text-sm text-muted">
+        The importer reads every sheet of the workbook, skips blank rows and duplicates, and
+        stores the official list in the database. Re-running the import is safe: students that
+        already exist are skipped. Currently <strong>@Model.RegisteredCount</strong> student(s)
+        are registered.
+    </p>
+
+    <form asp-action="ImportStudents" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="form-group">
+            <label asp-for="FilePath">Workbook path</label>
+            <input asp-for="FilePath" class="form-control" />
+            <span asp-validation-for="FilePath" class="field-validation-error"></span>
+            <p class="field-hint">Default: %USERPROFILE%\Downloads\Students_Master.xls. Change it if the file was moved.</p>
+        </div>
+
+        <div class="flex mt-2">
+            <button type="submit" class="btn btn-primary">IMPORT STUDENT LIST</button>
+            <a class="btn btn-secondary" asp-action="Dashboard">BACK TO DASHBOARD</a>
+        </div>
+    </form>
+</div>
+
+@if (Model.HasResult)
+{
+    <div class="card mt-2" style="max-width:760px;">
+        <div class="card-title">Import Summary</div>
+        <div class="detail-row"><span class="detail-label">Imported</span><span>@Model.Imported</span></div>
+        <div class="detail-row"><span class="detail-label">Skipped blank rows</span><span>@Model.SkippedBlankRows</span></div>
+        <div class="detail-row"><span class="detail-label">Skipped duplicates</span><span>@Model.SkippedDuplicates</span></div>
+        <div class="detail-row"><span class="detail-label">Total registered now</span><span>@Model.RegisteredCount</span></div>
+    </div>
+}
+
+<div class="card mt-2">
+    <div class="card-title">
+        Registered Students
+        <small>@Model.Students.Count student(s)</small>
+    </div>
+
+    @if (Model.Students.Count == 0)
+    {
+        <div class="empty-state">No students have been imported yet.</div>
+    }
+    else
+    {
+        <div class="table-wrap mt-1">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Full Name</th>
+                        <th>Program</th>
+                        <th>Year Level</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{ var rowNumber = 0; }
+                    @foreach (var student in Model.Students)
+                    {
+                        rowNumber++;
+                        <tr>
+                            <td>@rowNumber</td>
+                            <td>@student.FullName</td>
+                            <td>@student.Program</td>
+                            <td>@student.YearLevel</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

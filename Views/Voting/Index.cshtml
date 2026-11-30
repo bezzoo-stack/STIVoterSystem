@@ -1,0 +1,76 @@
+@model BallotViewModel
+@{
+    ViewData["Title"] = "Official Ballot";
+    Layout = "_StudentLayout";
+    var index = 0;
+    var pending = ViewBag.PendingSelections as Dictionary<int, int>;
+}
+
+<h1 class="page-title">OFFICIAL BALLOT<small>@Model.ElectionName</small></h1>
+
+<div class="card mb-3">
+    <p class="mb-1">
+        Please select <strong>one candidate</strong> for each position.
+    </p>
+    <p class="text-sm text-muted mb-0">
+        You may change your selections any time before submitting. Once submitted, your vote cannot be changed.
+    </p>
+</div>
+
+<div id="ballot-error" class="alert alert-error" style="display:none;"></div>
+
+<form asp-controller="Voting" asp-action="Review" method="post" id="ballot-form">
+    @Html.AntiForgeryToken()
+
+    @foreach (var position in Model.Positions)
+    {
+        <div class="ballot-section" data-position="@position.PositionName">
+            <div class="ballot-section-head">
+                <span class="no">@(index + 1).</span>
+                <h2>@position.PositionName.ToUpperInvariant()</h2>
+                @if (!string.IsNullOrEmpty(position.Description))
+                {
+                    <span class="position-desc">@position.Description</span>
+                }
+            </div>
+
+            <input type="hidden" name="Selections[@index].PositionId" value="@position.PositionId" />
+
+            @foreach (var candidate in position.Candidates)
+            {
+                var isPending = pending != null && pending.ContainsKey(position.PositionId) && pending[position.PositionId] == candidate.CandidateId;
+
+                <label class="ballot-candidate@(isPending ? " selected" : "")">
+                    <input type="radio"
+                           name="Selections[@index].CandidateId"
+                           value="@candidate.CandidateId"
+                           id="radio-@position.PositionId-@candidate.CandidateId"
+                           @(isPending ? "checked" : "")
+                           required />
+                    <div class="bc-inner">
+                        <span class="radio-dot" aria-hidden="true"></span>
+                        <img src="@(candidate.PhotoPath ?? "/images/placeholder-candidate.svg")" alt="@candidate.FullName" />
+                        <span class="bc-info">
+                            <span class="bc-name">@candidate.FullName</span>
+                            <span class="bc-meta">@candidate.Course @(string.IsNullOrWhiteSpace(candidate.YearLevel) ? "" : "| " + candidate.YearLevel)</span>
+                            <span class="bc-meta">@candidate.PartyName</span>
+                        </span>
+                        <span class="btn btn-secondary btn-sm" style="pointer-events:none;">VIEW PLATFORM</span>
+                    </div>
+                </label>
+            }
+
+            @if (position.Candidates.Count == 0)
+            {
+                <div class="empty-state">No candidates available for this position.</div>
+            }
+        </div>
+
+        index++;
+    }
+
+    <div class="ballot-actions">
+        <button type="submit" class="btn btn-primary btn-lg">REVIEW BALLOT</button>
+        <a class="btn btn-secondary btn-lg" asp-controller="Student" asp-action="Dashboard">CANCEL</a>
+    </div>
+</form>

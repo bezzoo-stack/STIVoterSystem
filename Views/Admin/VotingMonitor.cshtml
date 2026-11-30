@@ -1,0 +1,62 @@
+@model VotingMonitorViewModel
+@{
+    ViewData["Title"] = "Voting Monitor";
+    Layout = "_AdminLayout";
+}
+
+<h1 class="page-title">VOTING MONITOR<small>Monitor participation</small></h1>
+
+<div class="dash-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+    <div class="dash-stat"><div class="value">@Model.TotalStudents</div><div class="label">Total Students</div></div>
+    <div class="dash-stat"><div class="value">@Model.TotalVoted</div><div class="label">Voted</div></div>
+    <div class="dash-stat"><div class="value">@Model.TotalNotVoted</div><div class="label">Not Voted</div></div>
+    <div class="dash-stat"><div class="value">@Model.TurnoutPercent.ToString("0.00")%</div><div class="label">Turnout</div></div>
+</div>
+
+<div class="toolbar">
+    <form asp-action="VotingMonitor" method="get" class="flex">
+        <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Search students..." aria-label="Search students" />
+        <select name="filter" class="form-control" aria-label="Filter participation">
+            <option value="All" selected="@(Model.Filter == "All")">All</option>
+            <option value="Voted" selected="@(Model.Filter == "Voted")">Voted</option>
+            <option value="Not Voted" selected="@(Model.Filter == "Not Voted")">Not Voted</option>
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">SEARCH</button>
+        <a class="btn btn-secondary btn-sm" asp-action="VotingMonitor">RESET</a>
+    </form>
+</div>
+
+<div class="alert alert-success" style="margin:0 0 16px;">
+    Ballot secrecy is preserved: individual candidate choices are never shown on this page.
+</div>
+
+@if (Model.Students.Count == 0)
+{
+    <div class="empty-state">No students found.</div>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Student ID</th>
+                    <th>Student Name</th>
+                    <th>Status</th>
+                    <th>Vote Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model.Students)
+                {
+                    <tr>
+                        <td>@s.StudentId</td>
+                        <td>@s.FullName</td>
+                        <td><span class="badge @(s.HasVoted ? "badge-dark" : "badge-light")">@(s.HasVoted ? "Voted" : "Not Voted")</span></td>
+                        <td>@(s.VotedAt?.ToString("MMM d, yyyy") ?? "-")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>@ViewData["Title"] - STI Admin Panel</title>
+    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="internal">
+    <div class="admin-shell">
+        <aside class="sidebar sidebar-dark" id="sidebar">
+            <div class="sidebar-brand">
+                <img src="~/Content/images/sti-logo.png" alt="STI"
+                     onerror="this.style.display='none';" />
+                <div>
+                    <strong>STI COLLEGE</strong>
+                    <small>ADMIN PANEL</small>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                @{
+                    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+                    var action = ViewContext.RouteData.Values["action"]?.ToString();
+                    string IsActive(string c, string a = "") =>
+                        controller == c && (a == "" || action == a) ? "active" : "";
+                }
+                <a asp-controller="Admin" asp-action="Dashboard" class="@IsActive("Admin","Dashboard")">Dashboard</a>
+                <a asp-controller="Admin" asp-action="Students" class="@IsActive("Admin","Students")">Students</a>
+                <a asp-controller="Admin" asp-action="ImportStudents" class="@IsActive("Admin","ImportStudents")">Official List</a>
+                <a asp-controller="Admin" asp-action="Candidates" class="@IsActive("Admin","Candidates")">Candidates</a>
+                <a asp-controller="Admin" asp-action="Positions" class="@IsActive("Admin","Positions")">Positions</a>
+                <a asp-controller="Admin" asp-action="Election" class="@IsActive("Admin","Election")">Election</a>
+                <a asp-controller="Admin" asp-action="VotingMonitor" class="@IsActive("Admin","VotingMonitor")">Voting Monitor</a>
+                <a asp-controller="Admin" asp-action="Results" class="@IsActive("Admin","Results")">Results</a>
+                <a asp-controller="Admin" asp-action="Settings" class="@IsActive("Admin","Settings")">Settings</a>
+                <a asp-controller="Account" asp-action="ChangePassword" class="@IsActive("Account","ChangePassword")">Change Password</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <span class="sidebar-role">Administrator</span>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn-logout">Logout</button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+        <div class="content-wrap">
+            <header class="topbar">
+                <button class="nav-toggle sidebar-toggle" type="button" aria-label="Toggle sidebar"
+                        aria-controls="sidebar" aria-expanded="false">
+                    <span></span><span></span><span></span>
+                </button>
+                <span class="topbar-greeting">ADMINISTRATION</span>
+                <span class="topbar-user">
+                    <span class="avatar">@(User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "A")</span>
+                    @User.Identity?.Name
+                </span>
+            </header>
+
+            <main class="admin-main">
+                @await Html.PartialAsync("_AlertBanner")
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/jquery.min.js"></script>
+    <script src="~/lib/jquery-validate/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

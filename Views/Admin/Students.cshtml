@@ -1,0 +1,100 @@
+@model AdminStudentsViewModel
+@{
+    ViewData["Title"] = "Manage Students";
+    Layout = "_AdminLayout";
+}
+
+<h1 class="page-title">STUDENTS<small>Manage student accounts</small></h1>
+
+<div class="toolbar flex-between">
+    <form asp-action="Students" method="get" class="flex">
+        <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Search students..." aria-label="Search students" />
+        <select name="filter" class="form-control" aria-label="Filter students">
+            <option value="All" selected="@(Model.Filter == "All")">All</option>
+            <option value="Voted" selected="@(Model.Filter == "Voted")">Voted</option>
+            <option value="Not Voted" selected="@(Model.Filter == "Not Voted")">Not Voted</option>
+            <option value="Active" selected="@(Model.Filter == "Active")">Active</option>
+            <option value="Inactive" selected="@(Model.Filter == "Inactive")">Inactive</option>
+            <option value="Graduating" selected="@(Model.Filter == "Graduating")">Graduating / Graduated</option>
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">SEARCH</button>
+        <a class="btn btn-secondary btn-sm" asp-action="Students">RESET</a>
+    </form>
+    <div class="flex">
+        <a class="btn btn-secondary btn-sm" asp-action="ExportStudentsCsv" asp-route-search="@Model.Search" asp-route-filter="@Model.Filter">EXPORT CSV</a>
+        <a class="btn btn-primary btn-sm" asp-action="AddStudent">+ ADD STUDENT</a>
+    </div>
+</div>
+
+@if (Model.Students.Count == 0)
+{
+    <div class="empty-state">No students found.</div>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Student ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Course</th>
+                    <th>Year Level</th>
+                    <th>Status</th>
+                    <th>Voting Status</th>
+                    <th>OTP</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model.Students)
+                {
+                    <tr>
+                        <td>@s.StudentId</td>
+                        <td>@s.FullName</td>
+                        <td>@s.Email</td>
+                        <td>@s.Course</td>
+                        <td>@s.YearLevel</td>
+                        <td>
+                            <span class="badge @(s.IsActive ? "badge-active" : "badge-inactive")">@(s.IsActive ? "Active" : "Inactive")</span>
+                        </td>
+                        <td>
+                            <span class="badge @(s.HasVoted ? "badge-dark" : "badge-light")">@(s.HasVoted ? "Voted" : "Not Voted")</span>
+                        </td>
+                        <td>
+                            <span class="badge @(s.HasActiveOtp ? "badge-dark" : "badge-light")">@(s.HasActiveOtp ? "Active" : "None")</span>
+                        </td>
+                        <td>
+                            <div class="flex">
+                                <a class="btn btn-secondary btn-sm" asp-action="StudentDetails" asp-route-id="@s.UserId">View</a>
+                                <a class="btn btn-secondary btn-sm" asp-action="EditStudent" asp-route-id="@s.UserId">Edit</a>
+                                <a class="btn btn-secondary btn-sm" asp-action="ResetStudentPassword" asp-route-id="@s.UserId">Reset Password</a>
+                                <form asp-action="IssueStudentOtp" asp-route-id="@s.UserId" method="post" id="issue-otp-@s.UserId" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <button type="button"
+                                            class="btn btn-secondary btn-sm"
+                                            data-confirm-form="#issue-otp-@s.UserId"
+                                            data-message="Issue a new one-time password for @s.FullName? Any existing code will stop working.">
+                                        Issue OTP
+                                    </button>
+                                </form>
+                                <form asp-action="ToggleStudent" asp-route-id="@s.UserId" method="post" id="toggle-student-@s.UserId" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <button type="button"
+                                            class="btn btn-secondary btn-sm"
+                                            data-confirm-form="#toggle-student-@s.UserId"
+                                            data-message="Are you sure you want to @(s.IsActive ? "deactivate" : "activate") @s.FullName?">
+                                        @(s.IsActive ? "Deactivate" : "Activate")
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@await Html.PartialAsync("_ConfirmModal")

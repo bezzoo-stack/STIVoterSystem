@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Access Denied";
+}
+
+<div class="auth-wrap">
+    <div class="auth-card" style="text-align:center;">
+        <h1 class="mb-2">403 - Access Denied</h1>
+        <p class="text-muted">You do not have permission to access this page.</p>
+        @if (ViewData["RedirectUrl"] is string url)
+        {
+            <a class="btn btn-primary" href="@url">Return to Dashboard</a>
+        }
+        else
+        {
+            <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Return Home</a>
+        }
+    </div>
+</div>

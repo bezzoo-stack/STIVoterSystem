@@ -1,0 +1,40 @@
+@model PositionFormViewModel
+@{
+    ViewData["Title"] = "Add Position";
+    Layout = "_AdminLayout";
+}
+
+<h1 class="page-title">ADD POSITION<small>Create a new council position</small></h1>
+
+<div class="card" style="max-width:560px;">
+    <form asp-action="AddPosition" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="form-group">
+            <label asp-for="PositionName"></label>
+            <input asp-for="PositionName" class="form-control" />
+            <span asp-validation-for="PositionName" class="field-validation-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Description"></label>
+            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="MaxVotes"></label>
+            <input asp-for="MaxVotes" type="number" min="1" class="form-control" />
+        </div>
+
+        <div class="form-check">
+            <input asp-for="IsActive" />
+            <label asp-for="IsActive">Active</label>
+        </div>
+
+        <div class="flex mt-2">
+            <button type="submit" class="btn btn-primary">SAVE POSITION</button>
+            <a class="btn btn-secondary" asp-action="Positions">CANCEL</a>
+        </div>
+    </form>
+</div>
