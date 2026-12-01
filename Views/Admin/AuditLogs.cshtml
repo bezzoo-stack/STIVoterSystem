@@ -1,0 +1,94 @@
+@model AdminAuditLogsViewModel
+@{
+    ViewData["Title"] = "Audit Log";
+    Layout = "_AdminLayout";
+}
+
+<h1 class="page-title">AUDIT LOG<small>Administrative activity trail</small></h1>
+
+<div class="toolbar flex-between">
+    <form asp-action="AuditLogs" method="get" class="flex">
+        <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Search action, actor, details..." aria-label="Search audit log" />
+        <select name="action" class="form-control" aria-label="Filter by action">
+            <option value="All" selected="@(Model.Action == "All")">All actions</option>
+            @foreach (var action in Model.Actions)
+            {
+                <option value="@action" selected="@(Model.Action == action)">@action</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">FILTER</button>
+        <a class="btn btn-secondary btn-sm" asp-action="AuditLogs">RESET</a>
+    </form>
+    <a class="btn btn-secondary btn-sm" asp-action="ExportAuditLogsCsv">EXPORT CSV</a>
+</div>
+
+<div class="text-muted text-sm" style="margin-bottom:12px;">@Model.TotalCount entr@(Model.TotalCount == 1 ? "y" : "ies") recorded. Newest first.</div>
+
+@if (Model.Entries.Count == 0)
+{
+    <div class="empty-state">No audit entries match your filters.</div>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>When</th>
+                    <th>Action</th>
+                    <th>Actor</th>
+                    <th>Entity</th>
+                    <th>Details</th>
+                    <th>IP Address</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var entry in Model.Entries)
+                {
+                    <tr>
+                        <td style="white-space:nowrap;">@entry.CreatedAt.ToString("MMM d, yyyy h:mm tt")</td>
+                        <td><strong>@entry.Action</strong></td>
+                        <td>@(string.IsNullOrEmpty(entry.ActorName) ? "System" : entry.ActorName)</td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(entry.EntityType))
+                            {
+                                <span>@entry.EntityType</span>
+                                @if (!string.IsNullOrEmpty(entry.EntityId))
+                                {
+                                    <span class="text-muted"> #@entry.EntityId</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">&mdash;</span>
+                            }
+                        </td>
+                        <td>@entry.Details</td>
+                        <td class="text-muted">@entry.IpAddress</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <div class="flex" style="justify-content:space-between;align-items:center;margin-top:16px;">
+            <span class="text-muted text-sm">Page @Model.Page of @Model.TotalPages</span>
+            <div class="flex">
+                @if (Model.Page > 1)
+                {
+                    <a class="btn btn-secondary btn-sm" asp-action="AuditLogs"
+                       asp-route-search="@Model.Search" asp-route-action="@Model.Action"
+                       asp-route-page="@(Model.Page - 1)">PREVIOUS</a>
+                }
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="btn btn-secondary btn-sm" asp-action="AuditLogs"
+                       asp-route-search="@Model.Search" asp-route-action="@Model.Action"
+                       asp-route-page="@(Model.Page + 1)">NEXT</a>
+                }
+            </div>
+        </div>
+    }
+}

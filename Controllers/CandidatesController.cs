@@ -16,11 +16,10 @@ public class CandidatesController : Controller
         _context = context;
     }
 
+    [HttpGet]
     public async Task<IActionResult> Index()
     {
-        var election = await _context.ElectionSettings
-            .OrderByDescending(e => e.ElectionId)
-            .FirstOrDefaultAsync();
+        var election = await _context.GetCurrentElectionAsync();
 
         var activePositions = await _context.Positions
             .Include(p => p.Candidates.Where(c => c.IsActive))
@@ -46,11 +45,12 @@ public class CandidatesController : Controller
         return View(model);
     }
 
+    [HttpGet]
     public async Task<IActionResult> Details(int id)
     {
         var candidate = await _context.Candidates
             .Include(c => c.Position)
-            .FirstOrDefaultAsync(c => c.CandidateId == id);
+            .FirstOrDefaultAsync(c => c.CandidateId == id && c.IsActive);
 
         if (candidate == null)
             return NotFound();
@@ -64,7 +64,7 @@ public class CandidatesController : Controller
         PositionId = c.PositionId,
         PositionName = c.Position.PositionName,
         FullName = c.FullName,
-        StudentId = c.StudentId,
+        StudentId = string.Empty,
         PartyName = c.PartyName,
         YearLevel = c.YearLevel,
         Course = c.Course,

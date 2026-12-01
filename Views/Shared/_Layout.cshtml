@@ -12,6 +12,10 @@
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="public">
+    @{
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    }
     <header class="site-header">
         <div class="header-inner">
             <div class="brand">
@@ -20,9 +24,12 @@
             </div>
 
             <nav class="site-nav" id="site-nav" aria-label="Primary">
-                <a asp-controller="Home" asp-action="Index">Home</a>
-                <a asp-controller="Candidates" asp-action="Index">Candidates</a>
-                <a asp-controller="Home" asp-action="Results">Results</a>
+                <a asp-controller="Home" asp-action="Index"
+                   class="@(currentController == "Home" && currentAction == "Index" ? "active" : null)">Home</a>
+                <a asp-controller="Candidates" asp-action="Index"
+                   class="@(currentController == "Candidates" ? "active" : null)">Candidates</a>
+                <a asp-controller="Home" asp-action="Results"
+                   class="@(currentController == "Home" && currentAction == "Results" ? "active" : null)">Results</a>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
                     @if (User.IsInRole("Admin"))
@@ -30,6 +37,7 @@
                         <a asp-controller="Admin" asp-action="Dashboard">Admin Panel</a>
                         <span class="nav-user">Admin</span>
                         <form asp-controller="Account" asp-action="Logout" method="post" class="inline">
+                            @Html.AntiForgeryToken()
                             <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
                         </form>
                     }
@@ -38,6 +46,7 @@
                         <a asp-controller="Student" asp-action="Dashboard">Dashboard</a>
                         <span class="nav-user">@User.Identity.Name</span>
                         <form asp-controller="Account" asp-action="Logout" method="post" class="inline">
+                            @Html.AntiForgeryToken()
                             <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
                         </form>
                     }

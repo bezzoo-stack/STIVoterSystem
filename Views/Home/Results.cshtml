@@ -7,14 +7,26 @@
     <h1>ELECTION RESULTS<small>@Model.ElectionName</small></h1>
 </section>
 
-<div class="dash-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
-    <div class="dash-stat"><div class="value">@Model.ElectionStatus</div><div class="label">Election</div></div>
-    <div class="dash-stat"><div class="value">@Model.TotalVotes</div><div class="label">Total Votes Cast</div></div>
-    <div class="dash-stat"><div class="value">@Model.TotalStudents</div><div class="label">Total Students</div></div>
-    <div class="dash-stat"><div class="value">@Model.OverallPercent.ToString("0.00")%</div><div class="label">Ballot Completion</div></div>
+<div class="toolbar flex-between print-hide">
+    <span class="text-muted text-sm">Official aggregate results. No individual ballot is ever shown.</span>
+    <button type="button" class="btn btn-outline btn-sm" data-print>PRINT</button>
 </div>
 
-@if (Model.Positions.Count == 0)
+<div class="dash-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+    <div class="dash-stat"><div class="value">@Model.ElectionStatus</div><div class="label">Election</div></div>
+    <div class="dash-stat"><div class="value">@Model.TotalBallots</div><div class="label">Ballots Submitted</div></div>
+    <div class="dash-stat"><div class="value">@Model.TotalStudents</div><div class="label">Total Students</div></div>
+    <div class="dash-stat"><div class="value">@Model.OverallPercent.ToString("0.00")%</div><div class="label">Voter Turnout</div></div>
+</div>
+
+@if (Model.ResultsHidden)
+{
+    <div class="card mt-2">
+        <div class="card-title">Results Hidden</div>
+        <p class="text-muted">To protect the integrity of the election, candidate tallies are published once voting closes. Check back after the election period.</p>
+    </div>
+}
+else if (Model.Positions.Count == 0)
 {
     <div class="empty-state">No results available yet.</div>
 }
@@ -30,33 +42,30 @@
         }
         else
         {
-            var winnerRank = position.Candidates[0].Rank;
+            var topVotes = position.Candidates.Max(c => c.Votes);
 
-            <div class="table-wrap" style="border:0;">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Candidate</th>
-                            <th>Party</th>
-                            <th>Votes</th>
-                            <th>Percentage</th>
-                            <th>Rank</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var c in position.Candidates)
-                        {
-                            <tr class="@(c.Rank == winnerRank ? "result-winner" : "")">
-                                <td><strong>@c.FullName</strong>@(c.Rank == winnerRank ? " - WINNER" : "")</td>
-                                <td>@c.PartyName</td>
-                                <td>@c.Votes</td>
-                                <td>@c.Percent.ToString("0.00")%</td>
-                                <td>@c.Rank</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+            @foreach (var c in position.Candidates)
+            {
+                var isWinner = c.Votes > 0 && c.Votes == topVotes;
+                var barWidth = position.TotalVotes == 0 ? 0 : c.Votes * 100.0 / position.TotalVotes;
+
+                <div class="result-bar-row @(isWinner ? "result-winner" : "")">
+                    @if (isWinner)
+                    {
+                        <span class="winner-tag">RANK 1</span>
+                    }
+                    <div class="result-bar-label">
+                        <span>
+                            <strong>@c.FullName</strong>
+                            <span class="text-muted"> &middot; @c.PartyName</span>
+                        </span>
+                        <span>@c.Votes votes &middot; @c.Percent.ToString("0.00")%</span>
+                    </div>
+                    <div class="result-bar-track">
+                        <div class="result-bar-fill" style="width: @barWidth.ToString("0.0")%;"></div>
+                    </div>
+                </div>
+            }
         }
     </div>
 }

@@ -38,6 +38,7 @@
                 <a asp-controller="Admin" asp-action="Election" class="@IsActive("Admin","Election")">Election</a>
                 <a asp-controller="Admin" asp-action="VotingMonitor" class="@IsActive("Admin","VotingMonitor")">Voting Monitor</a>
                 <a asp-controller="Admin" asp-action="Results" class="@IsActive("Admin","Results")">Results</a>
+                <a asp-controller="Admin" asp-action="AuditLogs" class="@IsActive("Admin","AuditLogs")">Audit Log</a>
                 <a asp-controller="Admin" asp-action="Settings" class="@IsActive("Admin","Settings")">Settings</a>
                 <a asp-controller="Account" asp-action="ChangePassword" class="@IsActive("Account","ChangePassword")">Change Password</a>
             </nav>
@@ -61,7 +62,7 @@
                 </button>
                 <span class="topbar-greeting">ADMINISTRATION</span>
                 <span class="topbar-user">
-                    <span class="avatar">@(User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "A")</span>
+                    <span class="avatar">@(string.IsNullOrWhiteSpace(User.Identity?.Name) ? "A" : User.Identity!.Name!.Trim()[..1].ToUpper())</span>
                     @User.Identity?.Name
                 </span>
             </header>

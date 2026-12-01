@@ -13,6 +13,8 @@ public static class DbSeeder
 {
     public static void Seed(ApplicationDbContext context)
     {
+        ArgumentNullException.ThrowIfNull(context);
+
         var hasher = new PasswordService();
 
         // ----- Default Admin -----

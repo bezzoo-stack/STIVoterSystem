@@ -195,6 +195,29 @@
             });
         }
 
+        // ----- Print buttons -----
+        document.querySelectorAll("[data-print]").forEach(function (button) {
+            button.addEventListener("click", function () { window.print(); });
+        });
+
+        // ----- Prevent duplicate submits by locking POST forms while they send -----
+        document.querySelectorAll("form").forEach(function (form) {
+            if ((form.getAttribute("method") || "get").toLowerCase() !== "post") return;
+
+            form.addEventListener("submit", function (event) {
+                if (event.defaultPrevented) return;
+
+                var buttons = form.querySelectorAll("button[type='submit'], input[type='submit']");
+                setTimeout(function () {
+                    if (event.defaultPrevented) return;
+                    buttons.forEach(function (button) {
+                        button.disabled = true;
+                        button.classList.add("is-loading");
+                    });
+                }, 0);
+            });
+        });
+
         // ----- Button click ripple -----
         document.querySelectorAll(".btn").forEach(function (btn) {
             btn.addEventListener("click", function (event) {

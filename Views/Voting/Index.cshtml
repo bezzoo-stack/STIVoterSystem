@@ -54,8 +54,11 @@
                             <span class="bc-name">@candidate.FullName</span>
                             <span class="bc-meta">@candidate.Course @(string.IsNullOrWhiteSpace(candidate.YearLevel) ? "" : "| " + candidate.YearLevel)</span>
                             <span class="bc-meta">@candidate.PartyName</span>
+                            @if (!string.IsNullOrWhiteSpace(candidate.Platform))
+                            {
+                                <span class="bc-meta bc-platform-note" title="@candidate.Platform">@candidate.Platform</span>
+                            }
                         </span>
-                        <span class="btn btn-secondary btn-sm" style="pointer-events:none;">VIEW PLATFORM</span>
                     </div>
                 </label>
             }

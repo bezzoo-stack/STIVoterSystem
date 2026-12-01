@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 
 namespace STI_VoterSystem.Helpers;
@@ -9,12 +10,14 @@ namespace STI_VoterSystem.Helpers;
 /// </summary>
 public static class Csv
 {
+    private static readonly SearchValues<char> SpecialChars = SearchValues.Create(",\"\r\n");
+
     public static string Escape(string? value)
     {
         value ??= string.Empty;
 
-        if (value.IndexOfAny(new[] { ',', '"', '\r', '\n' }) >= 0)
-            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        if (value.AsSpan().IndexOfAny(SpecialChars) >= 0)
+            return "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
 
         return value;
     }

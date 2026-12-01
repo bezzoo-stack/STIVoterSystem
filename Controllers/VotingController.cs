@@ -1,6 +1,8 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using STI_VoterSystem.Data;
 using STI_VoterSystem.Helpers;
@@ -75,6 +77,9 @@ public class VotingController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Review(BallotSubmissionViewModel model)
     {
+        if (model is null)
+            return BadRequest();
+
         var userId = User.GetUserId();
         var (ok, redirect, error) = await VerifyCanVoteAsync(userId);
         if (!ok)
@@ -105,6 +110,7 @@ public class VotingController : Controller
     // ------------------- Confirm & submit -------------------
 
     [HttpPost]
+    [EnableRateLimiting("ballot")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Confirm()
     {
@@ -188,7 +194,7 @@ public class VotingController : Controller
             TempData[SuccessTempKey] = JsonSerializer.Serialize(new VoteSuccessViewModel
             {
                 VotedAt = now,
-                ReferenceNumber = $"STI-2026-{new Random().Next(100000, 999999)}",
+                ReferenceNumber = $"STI-{now:yyyy}-{RandomNumberGenerator.GetInt32(100000, 1000000):D6}",
                 ElectionName = election.ElectionName
             });
 
@@ -239,10 +245,8 @@ public class VotingController : Controller
         }
     }
 
-    private async Task<Models.ElectionSetting?> GetActiveElectionAsync()
-        => await _context.ElectionSettings
-            .OrderByDescending(e => e.ElectionId)
-            .FirstOrDefaultAsync();
+    private Task<Models.ElectionSetting?> GetActiveElectionAsync()
+        => _context.GetVotingElectionAsync();
 
     /// <summary>
     /// Returns (ok, redirectAction, error). When ok is false the caller must
@@ -270,7 +274,7 @@ public class VotingController : Controller
         return (true, null, null);
     }
 
-    private IActionResult ComputeRedirect(string? redirect, string? error)
+    private RedirectToActionResult ComputeRedirect(string? redirect, string? error)
     {
         if (!string.IsNullOrEmpty(error))
             TempData["Error"] = error;

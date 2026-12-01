@@ -29,7 +29,7 @@ public static class GraduationHelper
             || compact.Contains("12th", StringComparison.OrdinalIgnoreCase))
             return true;
 
-        return value.StartsWith("4", StringComparison.Ordinal)
-            || value.StartsWith("5", StringComparison.Ordinal);
+        return value.StartsWith('4')
+            || value.StartsWith('5');
     }
 }

@@ -1,0 +1,36 @@
+root = true
+
+[*.cs]
+# CA2007: ASP.NET Core request handling has no SynchronizationContext, so
+# ConfigureAwait(false) adds noise without any benefit.
+dotnet_diagnostic.CA2007.severity = none
+
+# CA1515: MVC controllers, views, view models and EF entities are required to
+# be public by the frameworks that consume them.
+dotnet_diagnostic.CA1515.severity = none
+
+# CA2227 / CA1002: view-model collections are intentionally concrete, settable
+# Lists so MVC model binding can populate them.
+dotnet_diagnostic.CA2227.severity = none
+dotnet_diagnostic.CA1002.severity = none
+
+# CA1054 / CA1056: URLs come from form and configuration binding as strings;
+# exposing Uri types would not add validation or safety here.
+dotnet_diagnostic.CA1054.severity = none
+dotnet_diagnostic.CA1056.severity = none
+
+# CA1707: EF migration and table identifiers conventionally contain underscores.
+dotnet_diagnostic.CA1707.severity = none
+
+# CA1848: LoggerMessage source generators are a micro-optimisation that is not
+# warranted for the small number of log calls in this application.
+dotnet_diagnostic.CA1848.severity = none
+
+# CA1031: a few try/catch blocks are deliberately best-effort (writing audit
+# rows must never fail a request, opening a browser is non-critical).
+dotnet_diagnostic.CA1031.severity = none
+
+[Migrations/*.cs]
+# Generated EF Core migration code is not maintained by hand.
+dotnet_diagnostic.CA1062.severity = none
+dotnet_diagnostic.CA1861.severity = none

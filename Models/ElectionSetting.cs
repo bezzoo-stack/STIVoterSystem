@@ -21,6 +21,13 @@ public class ElectionSetting
 
     public bool IsArchived { get; set; }
 
+    /// <summary>
+    /// When true, result counts are shown publicly even while voting is open.
+    /// When false (default), public results stay hidden until the voting window
+    /// closes so interim counts cannot influence voters.
+    /// </summary>
+    public bool ResultsPublished { get; set; }
+
     public DateTime? ArchivedAt { get; set; }
 
     public virtual ICollection<ElectionGraduate> Graduates { get; set; } = new List<ElectionGraduate>();

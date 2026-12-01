@@ -49,7 +49,7 @@ public class StudentImportService : IStudentImportService
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         using var stream = File.OpenRead(filePath);
-        IWorkbook workbook = WorkbookFactory.Create(stream);
+        using IWorkbook workbook = WorkbookFactory.Create(stream);
         var formatter = new DataFormatter();
 
         var newStudents = new List<RegisteredStudent>();

@@ -1844,3 +1844,71 @@ table.table {
 
     .footer-inner { padding: 22px 16px; }
 }
+
+/* ==================== Supporting polish ==================== */
+
+/* Candidate platform preview inside the ballot card */
+.bc-platform-note {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Locked submit button while a POST request is in flight */
+.btn.is-loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.table td { overflow-wrap: anywhere; }
+
+/* ==================== Print ==================== */
+@media print {
+    .site-header,
+    .site-footer,
+    .sidebar,
+    .topbar,
+    .sidebar-backdrop,
+    .nav-toggle,
+    .print-hide,
+    .alert,
+    .toast-stack,
+    .modal-backdrop,
+    #confirm-modal-backdrop {
+        display: none !important;
+    }
+
+    body,
+    body.internal,
+    body.public {
+        background: #fff !important;
+        color: #000 !important;
+    }
+
+    .admin-shell { display: block !important; }
+    .content-wrap,
+    .admin-main,
+    main {
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: none !important;
+    }
+
+    .card,
+    .result-block,
+    .table-wrap,
+    .dash-stat {
+        box-shadow: none !important;
+        border-color: #ccc !important;
+        break-inside: avoid;
+    }
+
+    .result-bar-fill { background: #000 !important; }
+    .result-bar-track { border-color: #000 !important; }
+
+    .table th,
+    .table td { color: #000 !important; border-color: #ccc !important; }
+
+    a[href]::after { content: ""; }
+}

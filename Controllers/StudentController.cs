@@ -18,6 +18,7 @@ public class StudentController : Controller
         _context = context;
     }
 
+    [HttpGet]
     public async Task<IActionResult> Dashboard()
     {
         var userId = User.GetUserId();
@@ -25,22 +26,22 @@ public class StudentController : Controller
         if (user == null)
             return RedirectToAction("Logout", "Account");
 
-        var election = await _context.ElectionSettings
-            .OrderByDescending(e => e.ElectionId)
-            .FirstOrDefaultAsync();
+        var election = await _context.GetCurrentElectionAsync();
 
         var now = DateTime.Now;
 
-        var registeredProgram = HttpContext.Session.GetString(SessionKeys.StudentProgram);
-        var registeredYearLevel = HttpContext.Session.GetString(SessionKeys.StudentYearLevel);
+        var normalizedName = StudentNameNormalizer.Normalize(user.FullName);
+        var registeredStudent = await _context.RegisteredStudents
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.NormalizedName == normalizedName);
 
         var model = new StudentDashboardViewModel
         {
             FullName = user.FullName,
             StudentId = user.StudentId,
             Email = user.Email,
-            Course = string.IsNullOrWhiteSpace(registeredProgram) ? user.Course : registeredProgram,
-            YearLevel = string.IsNullOrWhiteSpace(registeredYearLevel) ? user.YearLevel : registeredYearLevel,
+            Course = !string.IsNullOrWhiteSpace(registeredStudent?.Program) ? registeredStudent!.Program : user.Course,
+            YearLevel = !string.IsNullOrWhiteSpace(registeredStudent?.YearLevel) ? registeredStudent!.YearLevel : user.YearLevel,
             HasVoted = user.HasVoted,
             VotedAt = await _context.Votes
                 .Where(v => v.UserId == userId)
@@ -55,6 +56,7 @@ public class StudentController : Controller
         return View(model);
     }
 
+    [HttpGet]
     public async Task<IActionResult> Status()
     {
         var userId = User.GetUserId();

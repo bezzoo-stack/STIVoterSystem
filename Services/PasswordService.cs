@@ -21,6 +21,19 @@ public class PasswordService : IPasswordService
     public string Hash(string password) => _hasher.HashPassword(null!, password);
 
     public bool Verify(string hashedPassword, string password)
-        => _hasher.VerifyHashedPassword(null!, hashedPassword, password)
-           != PasswordVerificationResult.Failed;
+    {
+        if (string.IsNullOrEmpty(hashedPassword) || string.IsNullOrEmpty(password))
+            return false;
+
+        try
+        {
+            return _hasher.VerifyHashedPassword(null!, hashedPassword, password)
+                   != PasswordVerificationResult.Failed;
+        }
+        catch (FormatException)
+        {
+            // A malformed/legacy stored value must never crash the login flow.
+            return false;
+        }
+    }
 }

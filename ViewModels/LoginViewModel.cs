@@ -14,8 +14,7 @@ public class LoginViewModel
     [Display(Name = "Password")]
     public string Password { get; set; } = string.Empty;
 
-    [StringLength(6, MinimumLength = 6, ErrorMessage = "Enter the 6-digit one-time password.")]
-    [RegularExpression(@"^\d{6}$", ErrorMessage = "The one-time password must be 6 digits.")]
+    [StringLength(6, ErrorMessage = "The one-time password must be 6 digits.")]
     [Display(Name = "One-time password")]
     public string? OneTimePassword { get; set; }
 

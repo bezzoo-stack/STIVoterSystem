@@ -128,3 +128,27 @@ public class VotingMonitorViewModel
     public string Search { get; set; } = string.Empty;
     public string Filter { get; set; } = "All";
 }
+
+public class AdminAuditLogRowViewModel
+{
+    public int AuditLogId { get; set; }
+    public string Action { get; set; } = string.Empty;
+    public string? EntityType { get; set; }
+    public string? EntityId { get; set; }
+    public string? Details { get; set; }
+    public string? ActorName { get; set; }
+    public string? IpAddress { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class AdminAuditLogsViewModel
+{
+    public List<AdminAuditLogRowViewModel> Entries { get; set; } = new();
+    public string Search { get; set; } = string.Empty;
+    public string Action { get; set; } = "All";
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 50;
+    public int TotalCount { get; set; }
+    public int TotalPages => PageSize <= 0 ? 1 : Math.Max(1, (int)Math.Ceiling((double)TotalCount / PageSize));
+    public List<string> Actions { get; set; } = new();
+}

@@ -18,9 +18,11 @@ public class ApplicationDbContext : DbContext
     public DbSet<ElectionSetting> ElectionSettings => Set<ElectionSetting>();
     public DbSet<ElectionGraduate> ElectionGraduates => Set<ElectionGraduate>();
     public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        ArgumentNullException.ThrowIfNull(modelBuilder);
         base.OnModelCreating(modelBuilder);
 
         // ----- Users -----
@@ -49,6 +51,13 @@ public class ApplicationDbContext : DbContext
             .HasIndex(c => new { c.RegisteredStudentId, c.PositionId })
             .IsUnique()
             .HasFilter("[RegisteredStudentId] IS NOT NULL");
+
+        // ----- Audit logs: query by most-recent first -----
+        modelBuilder.Entity<AuditLog>()
+            .HasIndex(a => a.CreatedAt);
+
+        modelBuilder.Entity<AuditLog>()
+            .HasIndex(a => a.Action);
 
         // ----- Archived graduates belong to the election they were archived with -----
         modelBuilder.Entity<ElectionGraduate>()

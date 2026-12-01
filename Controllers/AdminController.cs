@@ -19,27 +19,29 @@ public class AdminController : Controller
     private readonly IPasswordService _passwordService;
     private readonly IWebHostEnvironment _env;
     private readonly IStudentImportService _studentImportService;
+    private readonly IAuditService _audit;
 
     public AdminController(
         ApplicationDbContext context,
         IPasswordService passwordService,
         IWebHostEnvironment env,
-        IStudentImportService studentImportService)
+        IStudentImportService studentImportService,
+        IAuditService audit)
     {
         _context = context;
         _passwordService = passwordService;
         _env = env;
         _studentImportService = studentImportService;
+        _audit = audit;
     }
 
     // ==================== Dashboard ====================
 
+    [HttpGet]
     public async Task<IActionResult> Dashboard()
     {
         var now = DateTime.Now;
-        var election = await _context.ElectionSettings
-            .OrderByDescending(e => e.ElectionId)
-            .FirstOrDefaultAsync();
+        var election = await _context.GetCurrentElectionAsync();
 
         var totalStudents = await _context.Users.CountAsync(u => u.Role == "Student");
         var totalVoted = await _context.Users
@@ -92,6 +94,9 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ImportStudents(AdminImportStudentsViewModel model)
     {
+        if (model is null)
+            return BadRequest();
+
         model.RegisteredCount = await _context.RegisteredStudents.CountAsync();
         model.Students = await LoadRegisteredStudentsAsync();
 
@@ -110,6 +115,12 @@ public class AdminController : Controller
             model.SkippedDuplicates = result.SkippedDuplicates;
             model.RegisteredCount = await _context.RegisteredStudents.CountAsync();
             model.Students = await LoadRegisteredStudentsAsync();
+
+            await _audit.RecordAsync(
+                "Student list imported",
+                "RegisteredStudent",
+                null,
+                $"{result.Imported} added, {result.SkippedDuplicates} duplicate(s), {result.SkippedBlankRows} blank row(s) skipped. Source: {model.FilePath}");
 
             TempData["Success"] =
                 $"Student list imported: {result.Imported} new student(s) added, " +
@@ -143,6 +154,7 @@ public class AdminController : Controller
 
     // ==================== Students ====================
 
+    [HttpGet]
     public async Task<IActionResult> Students(string? search, string? filter)
     {
         search = search?.Trim() ?? string.Empty;
@@ -182,6 +194,7 @@ public class AdminController : Controller
         return View(model);
     }
 
+    [HttpGet]
     public async Task<IActionResult> StudentDetails(int id)
     {
         var user = await _context.Users
@@ -208,6 +221,9 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddStudent(AdminStudentFormViewModel model)
     {
+        if (model is null)
+            return BadRequest();
+
         if (!ModelState.IsValid)
             return View(model);
 
@@ -244,10 +260,12 @@ public class AdminController : Controller
         });
 
         await _context.SaveChangesAsync();
+        await _audit.RecordAsync("Student created", "User", model.StudentId.Trim(), model.FullName.Trim());
         TempData["Success"] = "Student account created successfully. Issue a one-time password before the student logs in.";
         return RedirectToAction(nameof(Students));
     }
 
+    [HttpGet]
     public async Task<IActionResult> EditStudent(int id)
     {
         var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == id && u.Role == "Student");
@@ -270,6 +288,9 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditStudent(AdminStudentFormViewModel model)
     {
+        if (model is null)
+            return BadRequest();
+
         var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == model.UserId && u.Role == "Student");
         if (user == null)
             return NotFound();
@@ -307,6 +328,7 @@ public class AdminController : Controller
             user.PasswordHash = _passwordService.Hash(model.Password);
 
         await _context.SaveChangesAsync();
+        await _audit.RecordAsync("Student updated", "User", user.UserId.ToString(CultureInfo.InvariantCulture), user.FullName);
         TempData["Success"] = "Student account updated successfully.";
         return RedirectToAction(nameof(Students));
     }
@@ -321,6 +343,11 @@ public class AdminController : Controller
 
         user.IsActive = !user.IsActive;
         await _context.SaveChangesAsync();
+        await _audit.RecordAsync(
+            user.IsActive ? "Student activated" : "Student deactivated",
+            "User",
+            user.UserId.ToString(CultureInfo.InvariantCulture),
+            user.FullName);
         TempData["Success"] = user.IsActive
             ? "Student account activated."
             : "Student account deactivated.";
@@ -335,12 +362,18 @@ public class AdminController : Controller
         if (user == null)
             return NotFound();
 
-        var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+        var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", CultureInfo.InvariantCulture);
         var expiresAt = DateTime.Now.AddHours(24);
 
         user.OneTimePasswordHash = _passwordService.Hash(code);
         user.OneTimePasswordExpiresAt = expiresAt;
         await _context.SaveChangesAsync();
+
+        await _audit.RecordAsync(
+            "One-time password issued",
+            "User",
+            user.UserId.ToString(CultureInfo.InvariantCulture),
+            user.FullName);
 
         TempData["Success"] =
             $"One-time password for {user.FullName} ({user.StudentId}): {code}. " +
@@ -369,6 +402,9 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResetStudentPassword(AdminResetPasswordViewModel model)
     {
+        if (model is null)
+            return BadRequest();
+
         var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == model.UserId && u.Role == "Student");
         if (user == null)
             return NotFound();
@@ -378,6 +414,12 @@ public class AdminController : Controller
 
         user.PasswordHash = _passwordService.Hash(model.NewPassword);
         await _context.SaveChangesAsync();
+
+        await _audit.RecordAsync(
+            "Student password reset",
+            "User",
+            user.UserId.ToString(CultureInfo.InvariantCulture),
+            user.FullName);
 
         TempData["Success"] = $"Password reset for {user.FullName} ({user.StudentId}).";
         return RedirectToAction(nameof(Students));
@@ -517,6 +559,7 @@ public class AdminController : Controller
     }
 
     // ==================== Candidates ====================
+    [HttpGet]
     public async Task<IActionResult> Candidates(string? search, string? positionId)
     {
         search = search?.Trim() ?? string.Empty;
@@ -557,6 +600,9 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddCandidate(CandidateFormViewModel model)
     {
+        if (model is null)
+            return BadRequest();
+
         model.Positions = await GetPositionOptionsAsync();
         model.RegisteredStudents = await GetRegisteredStudentOptionsAsync();
 
@@ -586,6 +632,12 @@ public class AdminController : Controller
             return View(model);
         }
 
+        if (model.Photo != null && model.Photo.Length > 0 && !ValidatePhoto(model.Photo, out var photoError))
+        {
+            ModelState.AddModelError(nameof(model.Photo), photoError!);
+            return View(model);
+        }
+
         var candidate = new Candidate
         {
             PositionId = model.PositionId,
@@ -604,11 +656,13 @@ public class AdminController : Controller
 
         _context.Candidates.Add(candidate);
         await _context.SaveChangesAsync();
+        await _audit.RecordAsync("Candidate added", "Candidate", candidate.CandidateId.ToString(CultureInfo.InvariantCulture), candidate.FullName);
 
         TempData["Success"] = "Candidate added successfully.";
         return RedirectToAction(nameof(Candidates));
     }
 
+    [HttpGet]
     public async Task<IActionResult> EditCandidate(int id)
     {
         var candidate = await _context.Candidates.FirstOrDefaultAsync(c => c.CandidateId == id);
@@ -647,6 +701,9 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditCandidate(CandidateFormViewModel model)
     {
+        if (model is null)
+            return BadRequest();
+
         var candidate = await _context.Candidates.FirstOrDefaultAsync(c => c.CandidateId == model.CandidateId);
         if (candidate == null)
             return NotFound();
@@ -686,11 +743,18 @@ public class AdminController : Controller
 
         if (model.Photo != null && model.Photo.Length > 0)
         {
+            if (!ValidatePhoto(model.Photo, out var photoError))
+            {
+                ModelState.AddModelError(nameof(model.Photo), photoError!);
+                return View(model);
+            }
+
             DeletePhoto(candidate.PhotoPath);
             candidate.PhotoPath = await SavePhotoAsync(model.Photo);
         }
 
         await _context.SaveChangesAsync();
+        await _audit.RecordAsync("Candidate updated", "Candidate", candidate.CandidateId.ToString(CultureInfo.InvariantCulture), candidate.FullName);
         TempData["Success"] = "Candidate updated successfully.";
         return RedirectToAction(nameof(Candidates));
     }
@@ -712,6 +776,7 @@ public class AdminController : Controller
         DeletePhoto(candidate.PhotoPath);
         _context.Candidates.Remove(candidate);
         await _context.SaveChangesAsync();
+        await _audit.RecordAsync("Candidate deleted", "Candidate", id.ToString(CultureInfo.InvariantCulture), candidate.FullName);
         TempData["Success"] = "Candidate deleted successfully.";
         return RedirectToAction(nameof(Candidates));
     }
@@ -726,6 +791,11 @@ public class AdminController : Controller
 
         candidate.IsActive = !candidate.IsActive;
         await _context.SaveChangesAsync();
+        await _audit.RecordAsync(
+            candidate.IsActive ? "Candidate activated" : "Candidate deactivated",
+            "Candidate",
+            candidate.CandidateId.ToString(CultureInfo.InvariantCulture),
+            candidate.FullName);
         TempData["Success"] = candidate.IsActive
             ? "Candidate activated."
             : "Candidate deactivated.";
@@ -734,6 +804,7 @@ public class AdminController : Controller
 
     // ==================== Positions ====================
 
+    [HttpGet]
     public async Task<IActionResult> Positions()
     {
         var positions = await _context.Positions
@@ -759,6 +830,9 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddPosition(PositionFormViewModel model)
     {
+        if (model is null)
+            return BadRequest();
+
         if (!ModelState.IsValid)
             return View(model);
 
@@ -768,19 +842,22 @@ public class AdminController : Controller
             return View(model);
         }
 
-        _context.Positions.Add(new Position
+        var position = new Position
         {
             PositionName = model.PositionName.Trim(),
             Description = model.Description?.Trim() ?? string.Empty,
-            MaxVotes = model.MaxVotes > 0 ? model.MaxVotes : 1,
+            MaxVotes = 1,
             IsActive = model.IsActive
-        });
+        };
+        _context.Positions.Add(position);
 
         await _context.SaveChangesAsync();
+        await _audit.RecordAsync("Position added", "Position", position.PositionId.ToString(CultureInfo.InvariantCulture), position.PositionName);
         TempData["Success"] = "Position added successfully.";
         return RedirectToAction(nameof(Positions));
     }
 
+    [HttpGet]
     public async Task<IActionResult> EditPosition(int id)
     {
         var pos = await _context.Positions.FirstOrDefaultAsync(p => p.PositionId == id);
@@ -801,6 +878,9 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditPosition(PositionFormViewModel model)
     {
+        if (model is null)
+            return BadRequest();
+
         var pos = await _context.Positions.FirstOrDefaultAsync(p => p.PositionId == model.PositionId);
         if (pos == null)
             return NotFound();
@@ -816,10 +896,11 @@ public class AdminController : Controller
 
         pos.PositionName = model.PositionName.Trim();
         pos.Description = model.Description?.Trim() ?? string.Empty;
-        pos.MaxVotes = model.MaxVotes > 0 ? model.MaxVotes : 1;
+        pos.MaxVotes = 1;
         pos.IsActive = model.IsActive;
 
         await _context.SaveChangesAsync();
+        await _audit.RecordAsync("Position updated", "Position", pos.PositionId.ToString(CultureInfo.InvariantCulture), pos.PositionName);
         TempData["Success"] = "Position updated successfully.";
         return RedirectToAction(nameof(Positions));
     }
@@ -846,12 +927,14 @@ public class AdminController : Controller
 
         _context.Positions.Remove(pos);
         await _context.SaveChangesAsync();
+        await _audit.RecordAsync("Position deleted", "Position", id.ToString(CultureInfo.InvariantCulture), pos.PositionName);
         TempData["Success"] = "Position deleted successfully.";
         return RedirectToAction(nameof(Positions));
     }
 
     // ==================== Election ====================
 
+    [HttpGet]
     public async Task<IActionResult> Election()
     {
         return View(await BuildElectionViewModelAsync());
@@ -861,6 +944,9 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateElection(ElectionFormViewModel model)
     {
+        if (model is null)
+            return BadRequest();
+
         if (!ModelState.IsValid)
             return View("Election", await BuildElectionViewModelAsync());
 
@@ -870,16 +956,21 @@ public class AdminController : Controller
             return RedirectToAction(nameof(Election));
         }
 
-        _context.ElectionSettings.Add(new ElectionSetting
+        if (model.IsActive)
+            await DeactivateOtherElectionsAsync();
+
+        var election = new ElectionSetting
         {
             ElectionName = model.ElectionName.Trim(),
             Description = model.Description?.Trim() ?? string.Empty,
             StartDate = model.StartDate,
             EndDate = model.EndDate,
             IsActive = model.IsActive
-        });
+        };
+        _context.ElectionSettings.Add(election);
 
         await _context.SaveChangesAsync();
+        await _audit.RecordAsync("Election created", "Election", election.ElectionId.ToString(CultureInfo.InvariantCulture), election.ElectionName);
         TempData["Success"] = "Election created successfully.";
         return RedirectToAction(nameof(Election));
     }
@@ -888,6 +979,9 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateElection(ElectionFormViewModel model)
     {
+        if (model is null)
+            return BadRequest();
+
         var election = await _context.ElectionSettings.FirstOrDefaultAsync(e => e.ElectionId == model.ElectionId);
         if (election == null)
             return NotFound();
@@ -907,6 +1001,9 @@ public class AdminController : Controller
             return RedirectToAction(nameof(Election));
         }
 
+        if (model.IsActive && !election.IsActive)
+            await DeactivateOtherElectionsAsync(election.ElectionId);
+
         election.ElectionName = model.ElectionName.Trim();
         election.Description = model.Description?.Trim() ?? string.Empty;
         election.StartDate = model.StartDate;
@@ -914,6 +1011,7 @@ public class AdminController : Controller
         election.IsActive = model.IsActive;
 
         await _context.SaveChangesAsync();
+        await _audit.RecordAsync("Election updated", "Election", election.ElectionId.ToString(CultureInfo.InvariantCulture), election.ElectionName);
         TempData["Success"] = "Election updated successfully.";
         return RedirectToAction(nameof(Election));
     }
@@ -932,8 +1030,10 @@ public class AdminController : Controller
             return RedirectToAction(nameof(Election));
         }
 
+        await DeactivateOtherElectionsAsync(election.ElectionId);
         election.IsActive = true;
         await _context.SaveChangesAsync();
+        await _audit.RecordAsync("Election activated", "Election", election.ElectionId.ToString(CultureInfo.InvariantCulture), election.ElectionName);
         TempData["Success"] = "Election activated successfully.";
         return RedirectToAction(nameof(Election));
     }
@@ -948,6 +1048,7 @@ public class AdminController : Controller
 
         election.IsActive = false;
         await _context.SaveChangesAsync();
+        await _audit.RecordAsync("Election deactivated", "Election", election.ElectionId.ToString(CultureInfo.InvariantCulture), election.ElectionName);
         TempData["Success"] = "Election deactivated successfully.";
         return RedirectToAction(nameof(Election));
     }
@@ -981,12 +1082,18 @@ public class AdminController : Controller
 
         _context.ElectionGraduates.AddRange(graduates);
         await _context.SaveChangesAsync();
+        await _audit.RecordAsync(
+            "Election archived",
+            "Election",
+            election.ElectionId.ToString(CultureInfo.InvariantCulture),
+            $"{election.ElectionName}; {graduates.Count} graduating student(s) archived.");
 
         TempData["Success"] =
             $"Election ended and archived. {graduates.Count} graduating student(s) saved to the archive.";
         return RedirectToAction(nameof(ElectionGraduates), new { id = election.ElectionId });
     }
 
+    [HttpGet]
     public async Task<IActionResult> ElectionGraduates(int id)
     {
         var election = await _context.ElectionSettings
@@ -1049,6 +1156,7 @@ public class AdminController : Controller
 
     // ==================== Voting Monitor ====================
 
+    [HttpGet]
     public async Task<IActionResult> VotingMonitor(string? search, string? filter)
     {
         search = search?.Trim() ?? string.Empty;
@@ -1092,96 +1200,56 @@ public class AdminController : Controller
 
     // ==================== Results ====================
 
+    [HttpGet]
     public async Task<IActionResult> Results()
     {
-        var now = DateTime.Now;
-        var election = await _context.ElectionSettings
-            .OrderByDescending(e => e.ElectionId)
-            .FirstOrDefaultAsync();
+        var election = await _context.GetCurrentElectionAsync();
+        var model = await ResultsBuilder.BuildAsync(_context, election, onlyActiveCandidates: false);
+        return View(model);
+    }
 
-        var positions = await _context.Positions
-            .Where(p => p.IsActive)
-            .OrderBy(p => p.PositionId)
-            .ToListAsync();
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PublishResults(int id)
+    {
+        var election = await _context.ElectionSettings.FirstOrDefaultAsync(e => e.ElectionId == id);
+        if (election == null)
+            return NotFound();
 
-        var positionIds = positions.Select(p => p.PositionId).ToList();
-
-        var votes = await _context.Votes
-            .Where(v => positionIds.Contains(v.PositionId))
-            .GroupBy(v => new { v.PositionId, v.CandidateId })
-            .Select(g => new { g.Key.PositionId, g.Key.CandidateId, Count = g.Count() })
-            .ToListAsync();
-
-        var candidates = await _context.Candidates
-            .Where(c => positionIds.Contains(c.PositionId))
-            .ToListAsync();
-
-        var model = new ResultsViewModel
+        if (election.IsArchived)
         {
-            ElectionName = election?.ElectionName ?? "Election Results",
-            ElectionStatus = Display.ElectionStatus(election, now),
-            TotalStudents = await _context.Users.CountAsync(u => u.Role == "Student"),
-            TotalVotes = votes.Sum(v => v.Count),
-            Positions = new List<ResultPositionViewModel>()
-        };
-
-        foreach (var position in positions)
-        {
-            var positionVotes = votes.Where(v => v.PositionId == position.PositionId).ToList();
-            var totalForPosition = positionVotes.Sum(v => v.Count);
-
-            var positionViewModel = new ResultPositionViewModel
-            {
-                PositionId = position.PositionId,
-                PositionName = position.PositionName,
-                TotalVotes = totalForPosition,
-                Candidates = new List<ResultCandidateViewModel>()
-            };
-
-            foreach (var candidate in candidates.Where(c => c.PositionId == position.PositionId))
-            {
-                var count = positionVotes.FirstOrDefault(v => v.CandidateId == candidate.CandidateId)?.Count ?? 0;
-                positionViewModel.Candidates.Add(new ResultCandidateViewModel
-                {
-                    CandidateId = candidate.CandidateId,
-                    FullName = candidate.FullName,
-                    PartyName = candidate.PartyName,
-                    Course = candidate.Course,
-                    YearLevel = candidate.YearLevel,
-                    PhotoPath = candidate.PhotoPath,
-                    Votes = count,
-                    Percent = totalForPosition == 0 ? 0 : count * 100.0 / totalForPosition
-                });
-            }
-
-            // Sort by votes descending; assign ranks (top candidate = rank 1).
-            var ordered = positionViewModel.Candidates
-                .OrderByDescending(c => c.Votes)
-                .ToList();
-
-            for (var i = 0; i < ordered.Count; i++)
-                ordered[i].Rank = i + 1;
-
-            positionViewModel.Candidates = ordered;
-            positionViewModel.MaxVotes = position.MaxVotes;
-
-            model.Positions.Add(positionViewModel);
+            TempData["Error"] = "Archived elections cannot be published.";
+            return RedirectToAction(nameof(Results));
         }
 
-        model.OverallPercent = model.TotalStudents == 0
-            ? 0
-            : model.TotalVotes > 0 ? model.TotalVotes * 100.0 / (model.TotalStudents * model.Positions.Count) : 0;
+        election.ResultsPublished = true;
+        await _context.SaveChangesAsync();
+        await _audit.RecordAsync("Results published", "Election", election.ElectionId.ToString(CultureInfo.InvariantCulture), election.ElectionName);
+        TempData["Success"] = "Results are now visible to the public, even while voting is open.";
+        return RedirectToAction(nameof(Results));
+    }
 
-        return View(model);
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UnpublishResults(int id)
+    {
+        var election = await _context.ElectionSettings.FirstOrDefaultAsync(e => e.ElectionId == id);
+        if (election == null)
+            return NotFound();
+
+        election.ResultsPublished = false;
+        await _context.SaveChangesAsync();
+        await _audit.RecordAsync("Results unpublished", "Election", election.ElectionId.ToString(CultureInfo.InvariantCulture), election.ElectionName);
+        TempData["Success"] = "Public results are hidden while voting is open.";
+        return RedirectToAction(nameof(Results));
     }
 
     // ==================== Settings ====================
 
+    [HttpGet]
     public async Task<IActionResult> Settings()
     {
-        var election = await _context.ElectionSettings
-            .OrderByDescending(e => e.ElectionId)
-            .FirstOrDefaultAsync();
+        var election = await _context.GetCurrentElectionAsync();
 
         var system = await _context.SystemSettings
             .OrderBy(s => s.SystemSettingId)
@@ -1222,11 +1290,149 @@ public class AdminController : Controller
         }
 
         await _context.SaveChangesAsync();
+        await _audit.RecordAsync("Site URL updated", "SystemSetting", null, siteUrl);
         TempData["Success"] = "Site URL updated successfully.";
         return RedirectToAction(nameof(Settings));
     }
 
+    // ==================== Audit Log ====================
+
+    [HttpGet]
+    public async Task<IActionResult> AuditLogs(string? search, string? action, int page = 1)
+    {
+        search = search?.Trim() ?? string.Empty;
+        action = string.IsNullOrEmpty(action) ? "All" : action;
+        const int pageSize = 50;
+        if (page < 1)
+            page = 1;
+
+        var query = _context.AuditLogs.AsQueryable();
+
+        if (!string.IsNullOrEmpty(search))
+        {
+            query = query.Where(a =>
+                a.Action.Contains(search) ||
+                (a.ActorName != null && a.ActorName.Contains(search)) ||
+                (a.EntityId != null && a.EntityId.Contains(search)) ||
+                (a.Details != null && a.Details.Contains(search)));
+        }
+
+        if (action != "All")
+            query = query.Where(a => a.Action == action);
+
+        var total = await query.CountAsync();
+
+        var entries = await query
+            .OrderByDescending(a => a.CreatedAt)
+            .ThenByDescending(a => a.AuditLogId)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(a => new AdminAuditLogRowViewModel
+            {
+                AuditLogId = a.AuditLogId,
+                Action = a.Action,
+                EntityType = a.EntityType,
+                EntityId = a.EntityId,
+                Details = a.Details,
+                ActorName = a.ActorName,
+                IpAddress = a.IpAddress,
+                CreatedAt = a.CreatedAt
+            })
+            .ToListAsync();
+
+        var model = new AdminAuditLogsViewModel
+        {
+            Entries = entries,
+            Search = search,
+            Action = action,
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = total,
+            Actions = await _context.AuditLogs
+                .Select(a => a.Action)
+                .Distinct()
+                .OrderBy(a => a)
+                .ToListAsync()
+        };
+
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ExportAuditLogsCsv()
+    {
+        var entries = await _context.AuditLogs
+            .OrderByDescending(a => a.CreatedAt)
+            .Take(5000)
+            .ToListAsync();
+
+        var lines = new List<string>
+        {
+            Csv.Row("Timestamp", "Action", "Actor", "Entity Type", "Entity ID", "Details", "IP Address")
+        };
+
+        foreach (var entry in entries)
+        {
+            lines.Add(Csv.Row(
+                entry.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+                entry.Action,
+                entry.ActorName ?? string.Empty,
+                entry.EntityType ?? string.Empty,
+                entry.EntityId ?? string.Empty,
+                entry.Details ?? string.Empty,
+                entry.IpAddress ?? string.Empty));
+        }
+
+        return File(Csv.ToUtf8(lines), "text/csv", $"audit_log_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
+    }
+
     // ==================== Private helpers ====================
+
+    private static readonly string[] AllowedPhotoExtensions = { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
+
+    private static readonly string[] AllowedPhotoContentTypes =
+    {
+        "image/jpeg", "image/png", "image/gif", "image/webp"
+    };
+
+    private const long MaxPhotoBytes = 3 * 1024 * 1024;
+
+    private static bool ValidatePhoto(IFormFile photo, out string? error)
+    {
+        error = null;
+
+        if (photo.Length > MaxPhotoBytes)
+        {
+            error = "The photo must be 3 MB or smaller.";
+            return false;
+        }
+
+        var extension = Path.GetExtension(photo.FileName);
+        if (!AllowedPhotoExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+        {
+            error = "Only JPG, PNG, GIF, or WEBP images are allowed.";
+            return false;
+        }
+
+        if (!AllowedPhotoContentTypes.Contains(photo.ContentType ?? string.Empty, StringComparer.OrdinalIgnoreCase))
+        {
+            error = "The uploaded file is not a supported image.";
+            return false;
+        }
+
+        return true;
+    }
+
+    private async Task DeactivateOtherElectionsAsync(int? exceptElectionId = null)
+    {
+        var others = await _context.ElectionSettings
+            .Where(e => e.IsActive && !e.IsArchived &&
+                        (!exceptElectionId.HasValue || e.ElectionId != exceptElectionId.Value))
+            .ToListAsync();
+
+        foreach (var other in others)
+            other.IsActive = false;
+    }
 
     private static string DefaultStudentsPath =>
         Path.Combine(
@@ -1320,7 +1526,7 @@ public class AdminController : Controller
         var relativePath = path.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
         var fullPath = Path.Combine(_env.WebRootPath, relativePath);
 
-        if (Path.GetFullPath(fullPath).StartsWith(Path.GetFullPath(_env.WebRootPath))
+        if (Path.GetFullPath(fullPath).StartsWith(Path.GetFullPath(_env.WebRootPath), StringComparison.OrdinalIgnoreCase)
             && System.IO.File.Exists(fullPath))
         {
             System.IO.File.Delete(fullPath);
@@ -1360,8 +1566,8 @@ public class AdminController : Controller
             u.YearLevel == "12" ||
             u.YearLevel.StartsWith("12Y") ||
             u.YearLevel.StartsWith("Grade 12") ||
-            u.YearLevel.StartsWith("4") ||
-            u.YearLevel.StartsWith("5"));
+            u.YearLevel.StartsWith('4') ||
+            u.YearLevel.StartsWith('5'));
 
     private async Task<List<ElectionGraduate>> BuildGraduatingStudentSnapshotAsync(
         int electionId, DateTime archivedAt)

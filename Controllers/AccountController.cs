@@ -1,8 +1,10 @@
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using STI_VoterSystem.Data;
 using STI_VoterSystem.Helpers;
@@ -16,11 +18,16 @@ public class AccountController : Controller
 {
     private readonly ApplicationDbContext _context;
     private readonly IPasswordService _passwordService;
+    private readonly IAuditService _audit;
 
-    public AccountController(ApplicationDbContext context, IPasswordService passwordService)
+    public AccountController(
+        ApplicationDbContext context,
+        IPasswordService passwordService,
+        IAuditService audit)
     {
         _context = context;
         _passwordService = passwordService;
+        _audit = audit;
     }
 
     [HttpGet]
@@ -35,8 +42,13 @@ public class AccountController : Controller
     }
 
     [HttpPost]
+    [EnableRateLimiting("login")]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
     {
+        if (model is null)
+            return BadRequest();
+
         if (!ModelState.IsValid)
             return View(model);
 
@@ -46,6 +58,17 @@ public class AccountController : Controller
 
         if (user == null || !_passwordService.Verify(user.PasswordHash, model.Password))
         {
+            if (user?.Role == "Admin")
+            {
+                await _audit.RecordAsync(
+                    "Admin login failed",
+                    "User",
+                    user.UserId.ToString(CultureInfo.InvariantCulture),
+                    $"Failed sign-in for {identifier}.",
+                    user.UserId,
+                    user.FullName);
+            }
+
             ModelState.AddModelError(string.Empty, "Invalid Student ID or password.");
             return View(model);
         }
@@ -104,7 +127,7 @@ public class AccountController : Controller
 
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
+            new(ClaimTypes.NameIdentifier, user.UserId.ToString(CultureInfo.InvariantCulture)),
             new(ClaimTypes.Name, user.FullName),
             new("StudentId", user.StudentId),
             new(ClaimTypes.Email, user.Email),
@@ -122,6 +145,17 @@ public class AccountController : Controller
                 IsPersistent = model.RememberMe,
                 ExpiresUtc = DateTimeOffset.UtcNow.AddHours(8)
             });
+
+        if (user.Role == "Admin")
+        {
+            await _audit.RecordAsync(
+                "Admin login",
+                "User",
+                user.UserId.ToString(CultureInfo.InvariantCulture),
+                "Administrator signed in.",
+                user.UserId,
+                user.FullName);
+        }
 
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             return Redirect(returnUrl);
@@ -141,6 +175,7 @@ public class AccountController : Controller
     }
 
     [HttpPost]
+    [EnableRateLimiting("login")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
     {
@@ -180,6 +215,9 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
     {
+        if (model is null)
+            return BadRequest();
+
         if (!ModelState.IsValid)
             return View(model);
 
@@ -203,6 +241,8 @@ public class AccountController : Controller
         user.PasswordHash = _passwordService.Hash(model.NewPassword);
         await _context.SaveChangesAsync();
 
+        await _audit.RecordAsync("Password changed", "User", user.UserId.ToString(CultureInfo.InvariantCulture));
+
         TempData["Success"] = "Your password has been changed successfully.";
         return RedirectToDashboard(user.Role);
     }
@@ -216,6 +256,7 @@ public class AccountController : Controller
         return RedirectToAction("Index", "Home");
     }
 
+    [HttpGet]
     public IActionResult AccessDenied()
     {
         var role = User.GetUserRole();
@@ -227,7 +268,7 @@ public class AccountController : Controller
         return View();
     }
 
-    private IActionResult RedirectToDashboard(string role)
+    private RedirectToActionResult RedirectToDashboard(string role)
         => role switch
         {
             "Admin" => RedirectToAction("Dashboard", "Admin"),

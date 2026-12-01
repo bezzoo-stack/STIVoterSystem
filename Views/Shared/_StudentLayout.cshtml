@@ -59,7 +59,7 @@
                 </button>
                 <span class="topbar-greeting">STUDENT COUNCIL ELECTION 2026</span>
                 <span class="topbar-user">
-                    <span class="avatar">@(User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "S")</span>
+                    <span class="avatar">@(string.IsNullOrWhiteSpace(User.Identity?.Name) ? "S" : User.Identity!.Name!.Trim()[..1].ToUpper())</span>
                     @User.Identity?.Name
                 </span>
             </header>

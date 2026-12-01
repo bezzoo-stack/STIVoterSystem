@@ -25,10 +25,16 @@ public class ResultPositionViewModel
 
 public class ResultsViewModel
 {
+    public int? ElectionId { get; set; }
     public string ElectionName { get; set; } = string.Empty;
     public string ElectionStatus { get; set; } = string.Empty;
+    public bool IsElectionArchived { get; set; }
     public int TotalVotes { get; set; }
+    public int TotalBallots { get; set; }
     public int TotalStudents { get; set; }
     public double OverallPercent { get; set; }
+    public bool ResultsPublished { get; set; }
+    public bool IsElectionOpen { get; set; }
+    public bool ResultsHidden { get; set; }
     public List<ResultPositionViewModel> Positions { get; set; } = new();
 }
